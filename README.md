@@ -1,4 +1,4 @@
-# Sistema de Gestão de Pedidos — Vidraçaria
+# Sistema de Gestão de Pedidos — Amazon Vidros e Alumínios (Amazon Glass)
 
 Sistema completo em **HTML, CSS e JavaScript puro** (sem bibliotecas), hospedável no
 **GitHub Pages**, com **Google Apps Script + Google Sheets** como back-end.
@@ -30,8 +30,65 @@ Enquanto `API_URL` estiver vazia em `assets/js/config.js`, o sistema roda **100%
 > **“Restaurar dados demo”** para voltar ao estado inicial. As senhas demo em texto puro
 > existem apenas nesse banco local de demonstração — no servidor é hash com salt.
 
-Personalize a loja em `assets/js/config.js`: `LOJA_NOME`, `LOJA_WHATSAPP`
-(formato `55` + DDD + número, só dígitos) e `LOJA_ENDERECO`.
+Personalize a loja em `assets/js/config.js`: `LOJA_NOME`, `LOJA_FANTASIA`,
+`LOJA_WHATSAPP` (formato `55` + DDD + número, só dígitos), `LOJA_TELEFONE`
+e `LOJA_ENDERECO`. Os valores padrão já são os da Amazon Glass (Marabá-PA),
+extraídos do orçamento real da loja — confira o WhatsApp antes de divulgar.
+
+## 1.1 Fluxo de projeto (baseado nos projetos reais da loja)
+
+O sistema foi ajustado a partir de folhas de projeto e orçamentos reais:
+
+- **Projeto**: cada pedido/item guarda referência do cliente (padrão `Y-...`),
+  projetista, modelo (único por folha), nº do projeto (mesmo em todas as
+  folhas), nº do cliente, data de entrega, vendedor(a) e os campos
+  *impresso deste lado/oposto*. Nas folhas o **vão é Altura × Largura**.
+- **Vão × peças**: o formulário pede a medida do **vão**; as peças são derivadas
+  com descontos/transpasse por produto (`VD.DESCONTOS_PADRAO` em `comum.js`,
+  editável por item em `item.descontos`) ou informadas explicitamente
+  (`item.pecas`: largura, altura, quantidade X1/X4, ferragens por código com
+  posição, furos Ø/distância/altura e recortes). A **metragem faturável**
+  segue a regra das folhas reais: cada dimensão da peça é arredondada **para
+  cima ao múltiplo de 50 mm** antes de multiplicar (ex.: peça 715×1082 →
+  750×1100 = 0,825 m²); ela alimenta preço e métricas, e a área real fica
+  guardada à parte. Sem metragem mínima aparente nas folhas, o padrão de
+  área mínima é 0 (configurável).
+- **Regras vão → peça observadas** (editáveis em `VD.DESCONTOS_PADRAO` /
+  `DESCONTOS_PADRAO_`): folha móvel altura −20; fixo de janela −60 e de box
+  −55 (móvel 50 mm mais larga que o fixo; transpasse janela 2F +51, box +50,
+  janela 4F larguras iguais); porta pivotante −15/−10; fixo/basculante com
+  presilhas −10/−10 (com perfil U, `item.perfilU`: −25/−25); porta de correr
+  1 folha de obra **+50/+50** e avulsa "padrão" (`item.padrao`, título com
+  sufixo PADRAO, `item.semRoldanas` imprime o alerta SEM ROLDANAS) com
+  peça = vão; Light Holder altura −60 e soma das larguras = vão +30
+  (central 120 mm menor); porta de correr 2 folhas altura −15 e soma das
+  larguras = vão −16. Cotas padrão: fechadura/puxador de porta a 1050 mm da
+  base, puxador com 300 mm entre furos, presilha lateral de basculante a
+  40% da altura, recorte de porta de correr 83×13.
+- **Produtos reais**: porta de correr 1 e 2 folhas, porta pivotante, janela
+  2F e 4F, box padrão, box-pia, sistema Light Holder 3 folhas,
+  basculante/fixo com presilhas, espelho, vidro fixo e vidro sob medida.
+- **Catálogo codificado**: perfis/ferragens por código (ex.: `AG-109-PT`,
+  `HE-3530-PT`, `TQ-50-A-PT`; sufixo `-PT` = preto) e códigos de desenho
+  (`1101`/`1103` pivôs, `1123`/`1523`/`1335` presilhas, `1125` roldana,
+  `1570`/`1571` fechos de janela, `1520` fechadura pivotante, `1629` furo
+  de puxador, `3530`, `U1108/U1109` perfil U — descrições inferidas da
+  posição no desenho, a confirmar),
+  vendáveis por unidade e editáveis em **Produtos e preços** no painel.
+  No pedido manual, lance em *Ferragens codificadas* como `HE-3530-PT:2, AG-035-PT:1`.
+- **Documentos no padrão da loja**: orçamento imprimível com cabeçalho completo
+  (cód. cliente, CPF/CNPJ, endereço/bairro/cidade/CEP/rota, datas, nº projeto,
+  nº ped. cliente, forma/condição de pagamento) e tabela
+  Qtde/Cód/Descrição/M2/Unid/Tam/Unit/Total; **folha de projeto técnico** por
+  item (grade CLIENTE/PEDIDO DO CLIENTE/METRAGEM/PEÇAS/Modelo..., título do
+  material, desenho com medidas em vermelho, Xqtd, códigos de ferragem,
+  furos/recortes, vão (AxL) no rodapé, tabela QUANTIDADE/LARGURA/ALTURA,
+  observações e vendedor(a)). O orçamento fecha com Total Qtde, M2 Total,
+  Valor/Acréscimo/Desconto/% Desc/Total, aviso de conferência e linha
+  MERCADORIA CONFERIDA. A ordem de produção do painel imprime as
+  folhas de projeto; o preview do cliente usa o mesmo desenho técnico.
+- Preços dos itens codificados que constavam no orçamento real entraram como
+  exemplo editável; códigos só de desenho estão com preço 0 até a loja precificar.
 
 ---
 
@@ -124,7 +181,7 @@ dados pelo painel** para não quebrar o JSON. Senhas ficam como hash SHA-256 com
 menos o desconto do pedido.
 
 - **Área cobrada** = maior entre a área real (largura × altura) e a **área mínima por peça**
-  (padrão **0,25 m²**, configurável em Produtos e preços).
+  (padrão **0** — sem mínimo, como nas folhas reais; configurável em Produtos e preços).
 - **Preço do m²** = tabela por tipo (comum/temperado/laminado) × espessura (4/6/8/10 mm),
   vezes o multiplicador da cor (incolor 1,00 · verde 1,08 · fumê 1,12 · bronze 1,15).
 - **Acabamento**: lapidado/bisotê por metro linear de perímetro; furos por unidade.

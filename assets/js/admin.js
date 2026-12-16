@@ -214,6 +214,7 @@
       api('catalogo').then(function (r) {
         estado.precos = (r && r.precos) || {};
         estado.ferragens = listaDe(r, ['ferragens']);
+        estado.catalogoCodificado = (r && r.catalogoCodificado) || VD.CATALOGO_FERRAGENS || [];
       }).catch(function (e) { erroApi(e, 'Catálogo'); }),
       carregarPedidos()
     ]);
@@ -444,10 +445,26 @@
       '<label>Nome <input id="d-cl-nome" value="' + esc(cliente.nome || '') + '"></label>' +
       '<label>Telefone <input id="d-cl-telefone" value="' + esc(cliente.telefone || '') + '"></label>' +
       '<label>E-mail <input id="d-cl-email" type="email" value="' + esc(cliente.email || '') + '"></label>' +
-      '<label>Endereço <input id="d-cl-endereco" value="' + esc(cliente.endereco || '') + '"></label></div>' +
+      '<label>Endereço <input id="d-cl-endereco" value="' + esc(cliente.endereco || '') + '"></label>' +
+      '<label>Cód. cliente <input id="d-cl-codigo" value="' + esc(cliente.codigo || '') + '"></label>' +
+      '<label>CPF/CNPJ <input id="d-cl-doc" value="' + esc(cliente.cpfCnpj || '') + '"></label>' +
+      '<label>Bairro <input id="d-cl-bairro" value="' + esc(cliente.bairro || '') + '"></label>' +
+      '<label>Cidade <input id="d-cl-cidade" value="' + esc(cliente.cidade || '') + '"></label>' +
+      '<label>CEP <input id="d-cl-cep" value="' + esc(cliente.cep || '') + '"></label>' +
+      '<label>Rota <input id="d-cl-rota" value="' + esc(cliente.rota || '') + '"></label></div>' +
+      '<h3>Projeto</h3><div class="form-grid">' +
+      '<label>Referência (Y-...) <input id="d-proj-ref" value="' + esc((p.projeto || {}).referencia || p.referenciaCliente || '') + '"></label>' +
+      '<label>Projetista <input id="d-proj-projetista" value="' + esc((p.projeto || {}).projetista || p.projetista || '') + '"></label>' +
+      '<label>Modelo <input id="d-proj-modelo" value="' + esc((p.projeto || {}).modelo || '') + '"></label>' +
+      '<label>Nº projeto <input id="d-proj-numero" value="' + esc((p.projeto || {}).numeroProjeto || '') + '"></label>' +
+      '<label>Data de entrega <input id="d-proj-entrega" type="date" value="' + esc((p.projeto || {}).dataEntrega || p.prazoEntrega || '') + '"></label>' +
+      '<label>Vendedor(a) <input id="d-proj-vendedor" value="' + esc((p.projeto || {}).vendedor || p.vendedor || '') + '"></label>' +
+      '<label>Nº cliente <input id="d-proj-numcli" value="' + esc((p.projeto || {}).numeroCliente || cliente.codigo || '') + '"></label>' +
+      '<label>Impresso deste lado <input id="d-proj-lado" type="checkbox"' + ((p.projeto || {}).impressoDesteLado ? ' checked' : '') + '></label>' +
+      '<label>Impresso oposto <input id="d-proj-oposto" type="checkbox"' + ((p.projeto || {}).impressoOposto ? ' checked' : '') + '></label></div>' +
 
       '<h3>Itens</h3><div class="tabela-rolavel"><table class="tabela"><thead><tr>' +
-      '<th>Descrição</th><th>Medidas (m)</th><th>Qtd.</th>' + (veValores() ? '<th>Total</th>' : '') + '<th></th>' +
+      '<th>Descrição</th><th>Vão / peças (mm)</th><th>Qtd.</th>' + (veValores() ? '<th>Total</th>' : '') + '<th></th>' +
       '</tr></thead><tbody id="d-itens"></tbody></table></div>' +
 
       '<div class="form-grid">' +
@@ -501,7 +518,11 @@
       modal.querySelector('#d-itens').innerHTML = itens.map(function (item, i) {
         return '<tr><td>' + esc(descricaoItem(item)) +
           (item.obs ? '<br><span class="texto-menor">' + esc(item.obs) + '</span>' : '') + '</td>' +
-          '<td>' + esc(item.largura || '—') + ' × ' + esc(item.altura || '—') + '</td>' +
+          '<td>Vão ' + esc((item.vao || {}).largura || item.largura || '—') + ' × ' + esc((item.vao || {}).altura || item.altura || '—') +
+          (item.metragem != null ? '<br><span class="texto-menor">' + esc(VD.fmtMetragem(item.metragem)) + ' m² · ' + esc(item.numPecas || '') + ' peça(s)</span>' : '') +
+          ((item.pecas || []).length ? '<br><span class="texto-menor">' + item.pecas.map(function (pc) { return pc.largura + '×' + pc.altura + ' X' + pc.quantidade; }).join(' · ') + '</span>' : '') +
+          ((item.ferragensCodificadas || []).length ? '<br><span class="texto-menor">' + item.ferragensCodificadas.map(function (f) { return esc(f.codigo) + ' ×' + f.quantidade; }).join(' · ') + '</span>' : '') +
+          '</td>' +
           '<td><input type="number" min="1" step="1" value="' + esc(item.quantidade || 1) + '" data-qtd="' + i + '" style="width:5rem"></td>' +
           (veValores() ? '<td class="valor">' + esc(fmtBRL(item.total)) + '</td>' : '') +
           '<td><button type="button" class="btn btn-perigo btn-pequeno" data-remover-item="' + i + '">Remover</button></td></tr>';
@@ -566,7 +587,24 @@
           nome: modal.querySelector('#d-cl-nome').value.trim(),
           telefone: modal.querySelector('#d-cl-telefone').value.trim(),
           email: modal.querySelector('#d-cl-email').value.trim(),
-          endereco: modal.querySelector('#d-cl-endereco').value.trim()
+          endereco: modal.querySelector('#d-cl-endereco').value.trim(),
+          codigo: modal.querySelector('#d-cl-codigo').value.trim(),
+          cpfCnpj: modal.querySelector('#d-cl-doc').value.trim(),
+          bairro: modal.querySelector('#d-cl-bairro').value.trim(),
+          cidade: modal.querySelector('#d-cl-cidade').value.trim(),
+          cep: modal.querySelector('#d-cl-cep').value.trim(),
+          rota: modal.querySelector('#d-cl-rota').value.trim()
+        },
+        projeto: {
+          referencia: modal.querySelector('#d-proj-ref').value.trim(),
+          projetista: modal.querySelector('#d-proj-projetista').value.trim(),
+          modelo: modal.querySelector('#d-proj-modelo').value.trim(),
+          numeroProjeto: modal.querySelector('#d-proj-numero').value.trim(),
+          dataEntrega: modal.querySelector('#d-proj-entrega').value,
+          vendedor: modal.querySelector('#d-proj-vendedor').value.trim(),
+          numeroCliente: modal.querySelector('#d-proj-numcli').value.trim(),
+          impressoDesteLado: modal.querySelector('#d-proj-lado').checked,
+          impressoOposto: modal.querySelector('#d-proj-oposto').checked
         },
         itens: itens,
         prazoEntrega: modal.querySelector('#d-prazo').value || null,
@@ -607,8 +645,9 @@
       '<label>Acabamento <select data-campo="acabamento">' + opcoesHTML(VD.ACABAMENTOS || [], '') + '</select></label>' +
       '<label>Ferragem <select data-campo="ferragemId">' +
         '<option value="">Sem ferragem</option>' + opcoesHTML(estado.ferragens, '') + '</select></label>' +
-      '<label>Largura (m) <input data-campo="largura" type="number" min="0" step="0.01" value="1"></label>' +
-      '<label>Altura (m) <input data-campo="altura" type="number" min="0" step="0.01" value="1"></label>' +
+      '<label>Largura do vão (mm) <input data-campo="largura" type="number" min="0" step="1" value="1000"></label>' +
+      '<label>Altura do vão (mm) <input data-campo="altura" type="number" min="0" step="1" value="1000"></label>' +
+      '<label>Ferragens codificadas (código:qtd, ex. HE-3530-PT:2, AG-035-PT:1) <input data-campo="codificadas" type="text"></label>' +
       '<label>Quantidade <input data-campo="quantidade" type="number" min="1" step="1" value="1"></label>' +
       '<label>Furos <input data-campo="furos" type="number" min="0" step="1" value="0"></label>' +
       '<label>Instalação <select data-campo="instalacao"><option value="sim">Com instalação</option><option value="nao">Sem instalação</option></select></label>' +
@@ -628,6 +667,11 @@
         cor: campo('cor'), acabamento: campo('acabamento'),
         ferragemId: campo('ferragemId') || null,
         largura: num(campo('largura')), altura: num(campo('altura')),
+        vao: { largura: num(campo('largura')), altura: num(campo('altura')) },
+        ferragensCodificadas: campo('codificadas').split(',').map(function (parte) {
+          var bits = parte.trim().split(':');
+          return bits[0] ? { codigo: bits[0].trim(), quantidade: Math.max(1, num(bits[1]) || 1) } : null;
+        }).filter(Boolean),
         quantidade: Math.max(1, num(campo('quantidade'))),
         furos: num(campo('furos')),
         instalacao: campo('instalacao') === 'sim',
@@ -642,7 +686,9 @@
       '<label>Nome <input id="n-cl-nome" required></label>' +
       '<label>Telefone <input id="n-cl-telefone"></label>' +
       '<label>E-mail <input id="n-cl-email" type="email"></label>' +
-      '<label>Endereço <input id="n-cl-endereco"></label></div>' +
+      '<label>Endereço <input id="n-cl-endereco"></label>' +
+      '<label>Referência do projeto (Y-...) <input id="n-proj-ref"></label>' +
+      '<label>Projetista <input id="n-proj-projetista"></label></div>' +
       '<h3>Itens</h3><div id="n-itens">' + itemNovoHTML() + '</div>' +
       '<button type="button" class="btn btn-secundario btn-pequeno" id="n-add-item">+ Adicionar item</button>' +
       '<div class="form-grid">' +
@@ -696,6 +742,10 @@
           endereco: modal.querySelector('#n-cl-endereco').value.trim()
         },
         itens: lerItensNovos(modal),
+        projeto: {
+          referencia: modal.querySelector('#n-proj-ref').value.trim(),
+          projetista: modal.querySelector('#n-proj-projetista').value.trim()
+        },
         descontoPct: desconto,
         vendedor: modal.querySelector('#n-vendedor').value.trim(),
         prazoEntrega: modal.querySelector('#n-prazo').value || null
@@ -735,33 +785,13 @@
     window.print();
   }
   function imprimirOrdem(p) {
-    var cliente = p.cliente || {};
-    imprimir(
-      '<h1>Ordem de produção — Pedido ' + esc(p.numero) + '</h1>' +
-      '<p><strong>Cliente:</strong> ' + esc(cliente.nome || '—') +
-      ' · <strong>Telefone:</strong> ' + esc(cliente.telefone || '—') +
-      ' · <strong>Endereço:</strong> ' + esc(cliente.endereco || '—') + '</p>' +
-      '<p><strong>Prazo de entrega:</strong> ' + esc(fmtData(p.prazoEntrega)) +
-      ' · <strong>Status:</strong> ' + esc(p.status || '—') + '</p>' +
-      itensImpressaoHTML(p, false)
-    );
+    // Ordem de produção = folhas de projeto técnico, uma por item.
+    imprimir((p.itens || []).map(function (item) {
+      return VD.htmlFolhaProjeto(p, item);
+    }).join(''));
   }
   function imprimirOrcamento(p) {
-    var cliente = p.cliente || {};
-    imprimir(
-      '<h1>Orçamento — Pedido ' + esc(p.numero) + '</h1>' +
-      '<p><strong>' + esc(CFG.LOJA_NOME || 'Vidraçaria') + '</strong>' +
-      (CFG.LOJA_WHATSAPP ? ' · WhatsApp: ' + esc(CFG.LOJA_WHATSAPP) : '') + '</p>' +
-      '<p><strong>Cliente:</strong> ' + esc(cliente.nome || '—') +
-      ' · <strong>Telefone:</strong> ' + esc(cliente.telefone || '—') +
-      ' · <strong>Endereço:</strong> ' + esc(cliente.endereco || '—') + '</p>' +
-      '<p><strong>Data:</strong> ' + esc(fmtData(p.criadoEm)) +
-      ' · <strong>Prazo de entrega:</strong> ' + esc(fmtData(p.prazoEntrega)) + '</p>' +
-      itensImpressaoHTML(p, true) +
-      '<p>Subtotal: ' + esc(fmtBRL(p.subtotal)) + '<br>' +
-      'Desconto (' + esc(p.descontoPct || 0) + '%): ' + esc(fmtBRL(p.descontoValor)) + '<br>' +
-      '<strong>Total: ' + esc(fmtBRL(p.total)) + '</strong></p>'
-    );
+    imprimir(VD.htmlOrcamento(p));
   }
   function abrirWhatsApp(p) {
     var cliente = p.cliente || {};
@@ -1035,6 +1065,13 @@
           esc(valorMapa(precos[chaveAcab], nome)) + '"></label>';
       }).join('') + '</div>' +
 
+      '<h3>Perfis e ferragens codificadas (catálogo da loja)</h3>' +
+      '<div class="tabela-rolavel"><table class="tabela"><thead><tr><th>Código</th><th>Descrição</th><th>Cor</th><th>Unid.</th><th>Preço (R$)</th></tr></thead><tbody>' +
+      (estado.catalogoCodificado || VD.CATALOGO_FERRAGENS || []).map(function (f) {
+        return '<tr><td>' + esc(f.codigo) + '</td><td>' + esc(f.descricao) + '</td><td>' + esc(f.cor || '') +
+          '</td><td>' + esc(f.unidade || 'UN') + '</td>' +
+          '<td><input type="number" min="0" step="any" style="width:7rem" data-cod-preco="' + esc(f.codigo) + '" value="' + esc(num(f.preco)) + '"></td></tr>';
+      }).join('') + '</tbody></table></div>' +
       '<h3>Ferragens (preços)</h3><div id="ferragens-editor"></div>' +
       '<button type="button" class="btn btn-secundario btn-pequeno" id="btn-add-ferragem">+ Adicionar ferragem</button>' +
       '<div class="acoes"><button type="button" class="btn btn-primario" id="btn-salvar-precos">Salvar preços</button></div>';
@@ -1097,12 +1134,19 @@
       Array.prototype.forEach.call($('produtos-conteudo').querySelectorAll('[data-acabamento]'), function (inp) {
         gravarMapa(novosPrecos, chaveAcab, inp.getAttribute('data-acabamento'), num(inp.value));
       });
-      api('produtosPrecos', { op: 'salvarPrecos', precos: novosPrecos, ferragens: ferragensEdit })
+      api('produtosPrecos', { op: 'salvarPrecos', precos: novosPrecos, ferragens: ferragensEdit,
+        catalogoCodificado: (estado.catalogoCodificado || VD.CATALOGO_FERRAGENS || []).map(function (f) {
+          var inp = $('produtos-conteudo').querySelector('[data-cod-preco="' + f.codigo + '"]');
+          var copia = {}; Object.keys(f).forEach(function (k) { copia[k] = f[k]; });
+          if (inp) copia.preco = num(inp.value);
+          return copia;
+        }) })
         .then(function () {
           alerta('Preços salvos.', 'sucesso');
           return api('catalogo').then(function (r) {
             estado.precos = (r && r.precos) || novosPrecos;
             estado.ferragens = listaDe(r, ['ferragens']);
+        estado.catalogoCodificado = (r && r.catalogoCodificado) || VD.CATALOGO_FERRAGENS || [];
             renderProdutos();
           });
         })

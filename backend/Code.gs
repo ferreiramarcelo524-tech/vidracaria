@@ -77,7 +77,7 @@
  *
  * FORMATO DO OBJETO "precos" (catálogo / produtosPrecos):
  *   {
- *     areaMinimaM2: 0.25,
+ *     areaMinimaM2: 0, // sem mínimo aparente nas folhas reais (configurável)
  *     m2: { comum: {"4":160,"6":210,"8":280,"10":360},
  *           temperado: {...}, laminado: {...} },
  *     multiplicadorCor: { incolor:1, verde:1.08, fume:1.12, bronze:1.15 },
@@ -176,7 +176,16 @@ function limitesPadrao_() {
     porta:   { largura: { min: 500, max: 1200 }, altura: { min: 1800, max: 2400 } },
     janela:  { largura: { min: 300, max: 3000 }, altura: { min: 300,  max: 2000 } },
     box:     { largura: { min: 300, max: 2000 }, altura: { min: 1000, max: 2400 } },
-    espelho: { largura: { min: 100, max: 3000 }, altura: { min: 100,  max: 3000 } }
+    espelho: { largura: { min: 100, max: 3000 }, altura: { min: 100,  max: 3000 } },
+    'porta-correr': { largura: { min: 600, max: 4000 }, altura: { min: 1800, max: 2600 } },
+    'porta-correr-1f': { largura: { min: 500, max: 1500 }, altura: { min: 1800, max: 2600 } },
+    'porta-pivotante': { largura: { min: 500, max: 1200 }, altura: { min: 1800, max: 2600 } },
+    'janela-2f': { largura: { min: 300, max: 3000 }, altura: { min: 300, max: 2000 } },
+    'janela-4f': { largura: { min: 600, max: 4000 }, altura: { min: 300, max: 2000 } },
+    'light-holder': { largura: { min: 900, max: 4000 }, altura: { min: 1800, max: 2600 } },
+    basculante: { largura: { min: 200, max: 2000 }, altura: { min: 200, max: 2000 } },
+    'box-pia': { largura: { min: 300, max: 2400 }, altura: { min: 300, max: 1400 } },
+    fixo: { largura: { min: 50, max: 4000 }, altura: { min: 50, max: 3000 } }
   };
 }
 
@@ -187,7 +196,48 @@ function produtosPadrao_() {
     { id: 'porta',   nome: 'Porta',   descricao: 'Porta de vidro',          ativo: true, limites: limites.porta },
     { id: 'janela',  nome: 'Janela',  descricao: 'Janela de vidro',         ativo: true, limites: limites.janela },
     { id: 'box',     nome: 'Box',     descricao: 'Box de banheiro',         ativo: true, limites: limites.box },
-    { id: 'espelho', nome: 'Espelho', descricao: 'Espelho sob medida',      ativo: true, limites: limites.espelho }
+    { id: 'espelho', nome: 'Espelho', descricao: 'Espelho sob medida',      ativo: true, limites: limites.espelho },
+    { id: 'porta-correr', nome: 'Porta de correr 2 folhas', descricao: 'Porta de correr com transpasse', ativo: true, limites: limites['porta-correr'] },
+    { id: 'box-pia', nome: 'Box-pia de correr', descricao: 'Box-pia 2 folhas com perfil', ativo: true, limites: limites['box-pia'] },
+    { id: 'porta-correr-1f', nome: 'Porta de correr 1 folha', descricao: 'Obra +50/+50; padrão peça=vao', ativo: true, limites: limites['porta-correr-1f'] },
+    { id: 'porta-pivotante', nome: 'Porta pivotante', descricao: 'Pivôs 1101/1103, fechadura 1520', ativo: true, limites: limites['porta-pivotante'] },
+    { id: 'janela-2f', nome: 'Janela 2 folhas', descricao: 'Móvel + fixo', ativo: true, limites: limites['janela-2f'] },
+    { id: 'janela-4f', nome: 'Janela 4 folhas', descricao: '2 fixos + 2 móveis', ativo: true, limites: limites['janela-4f'] },
+    { id: 'light-holder', nome: 'Sistema Light Holder 3 folhas', descricao: 'Laterais móveis + central fixa', ativo: true, limites: limites['light-holder'] },
+    { id: 'basculante', nome: 'Basculante / fixo com presilhas', descricao: 'Presilhas 1123/1523', ativo: true, limites: limites.basculante },
+    { id: 'fixo', nome: 'Vidro fixo', descricao: 'Painel fixo', ativo: true, limites: limites.fixo }
+  ];
+}
+
+// Catálogo de perfis/ferragens codificadas (projetos/orçamentos reais
+// da loja; preços de exemplo editáveis). Sufixo -PT = preto.
+function catalogoCodificadoPadrao_() {
+  return [
+    { codigo: 'AG-109-PT', descricao: 'PERFIL U 14X20MM PRETO INTERMEDIARIO', categoria: 'Perfil', cor: 'Preto', unidade: 'UN', preco: 36.96 },
+    { codigo: 'TQ-21A-PT', descricao: 'TRILHO VEDAÇÃO P/1126DCP/1125-LT', categoria: 'Trilho', cor: 'Preto', unidade: 'UN', preco: 83.50 },
+    { codigo: 'HE-3530-PT', descricao: 'FECH P/PORTA DE CORRER PRETO', categoria: 'Ferragem', cor: 'Preto', unidade: 'UN', preco: 57.54, codigoDesenho: '3530' },
+    { codigo: 'HE-3230-PT', descricao: 'ESPELHO FECH. VID./ALV C/APAR - PRETO', categoria: 'Ferragem', cor: 'Preto', unidade: 'UN', preco: 9.33 },
+    { codigo: 'GMF-FX.ESP', descricao: 'FIXA ESPELHO GMF', categoria: 'Ferragem', cor: '', unidade: 'UN', preco: 16.35 },
+    { codigo: 'FIT-210-PT', descricao: 'ESCOVA VEDAÇÃO 5X7MM PRETO', categoria: 'Vedação', cor: 'Preto', unidade: 'UN', preco: 25.50 },
+    { codigo: 'AG-035-PT', descricao: 'TRILHO SIMPLES UNICO PRETO', categoria: 'Trilho', cor: 'Preto', unidade: 'UN', preco: 126.84 },
+    { codigo: 'AG-080-PT', descricao: 'MÃO AMIGA 8MM LIGHT HOLDER PRETO', categoria: 'Ferragem', cor: 'Preto', unidade: 'UN', preco: 142.64 },
+    { codigo: 'TQ-50-A-PT', descricao: 'LEITO P/VIDRO 8MM PRETO', categoria: 'Perfil', cor: 'Preto', unidade: 'UN', preco: 348.00 },
+    { codigo: 'GT-TAPE-PT', descricao: 'TAMPA P/LEITO PRETO', categoria: 'Perfil', cor: 'Preto', unidade: 'UN', preco: 1.76 },
+    { codigo: 'AG-21-PT', descricao: 'TRILHO P/1126DCPS/RECORTE PRETO', categoria: 'Trilho', cor: 'Preto', unidade: 'UN', preco: 48.72 },
+    // Códigos que aparecem nos desenhos técnicos (preço a confirmar na loja)
+    { codigo: '1101', descricao: 'Pivô/dobradiça superior pivotante (desenho)', categoria: 'Ferragem', cor: '', unidade: 'UN', preco: 0, codigoDesenho: '1101' },
+    { codigo: '1103', descricao: 'Pivô/dobradiça inferior pivotante (desenho)', categoria: 'Ferragem', cor: '', unidade: 'UN', preco: 0, codigoDesenho: '1103' },
+    { codigo: '1123', descricao: 'Presilha/suporte de fixo (desenho)', categoria: 'Ferragem', cor: '', unidade: 'UN', preco: 0, codigoDesenho: '1123' },
+    { codigo: '1125', descricao: 'Roldana de folha móvel (desenho)', categoria: 'Ferragem', cor: '', unidade: 'UN', preco: 0, codigoDesenho: '1125' },
+    { codigo: '1335', descricao: 'Presilha lateral (desenho)', categoria: 'Ferragem', cor: '', unidade: 'UN', preco: 0, codigoDesenho: '1335' },
+    { codigo: '1523', descricao: 'Presilha/fecho superior (desenho)', categoria: 'Ferragem', cor: '', unidade: 'UN', preco: 0, codigoDesenho: '1523' },
+    { codigo: '1629', descricao: 'Furo p/ puxador/botão (desenho)', categoria: 'Ferragem', cor: '', unidade: 'UN', preco: 0, codigoDesenho: '1629' },
+    { codigo: '3530', descricao: 'Fecho/fechadura porta de correr (desenho)', categoria: 'Ferragem', cor: '', unidade: 'UN', preco: 57.54, codigoDesenho: '3530' },
+    { codigo: '1570', descricao: 'Fecho/fechadura janela 4F central (desenho)', categoria: 'Ferragem', cor: '', unidade: 'UN', preco: 0, codigoDesenho: '1570' },
+    { codigo: '1571', descricao: 'Fecho/fechadura janela 2F (desenho)', categoria: 'Ferragem', cor: '', unidade: 'UN', preco: 0, codigoDesenho: '1571' },
+    { codigo: '1520', descricao: 'Fechadura porta pivotante (desenho)', categoria: 'Ferragem', cor: '', unidade: 'UN', preco: 0, codigoDesenho: '1520' },
+    { codigo: 'U1108', descricao: 'Perfil U 1108 (par U1108/U1109)', categoria: 'Perfil', cor: '', unidade: 'UN', preco: 0, codigoDesenho: 'U1108' },
+    { codigo: 'U1109', descricao: 'Perfil U 1109 (par U1108/U1109)', categoria: 'Perfil', cor: '', unidade: 'UN', preco: 0, codigoDesenho: 'U1109' }
   ];
 }
 
@@ -210,8 +260,31 @@ function ferragensPadrao_() {
     f('box',     'kit-box-abrir',       'Kit box de abrir',               290),
     f('espelho', 'nenhuma',             'Nenhuma',                        0),
     f('espelho', 'botoes-espelho',      'Botões para espelho',            35),
-    f('espelho', 'moldura-aluminio',    'Moldura de alumínio',            140)
-  ];
+    f('espelho', 'moldura-aluminio',    'Moldura de alumínio',            140),
+    f('porta-correr', 'nenhuma', 'Nenhuma (só codificadas)', 0),
+    f('porta-correr', 'kit-porta-correr', 'Kit porta de correr', 520),
+    f('box-pia', 'nenhuma', 'Nenhuma (só codificadas)', 0),
+    f('box-pia', 'kit-box-pia', 'Kit box-pia de correr', 260),
+    f('fixo', 'nenhuma', 'Nenhuma', 0),
+    f('fixo', 'botoes-fixacao', 'Botões de fixação (par)', 45),
+    f('porta-correr-1f', 'nenhuma', 'Nenhuma (só codificadas)', 0),
+    f('porta-correr-1f', 'kit-porta-correr', 'Kit porta de correr', 520),
+    f('porta-pivotante', 'nenhuma', 'Nenhuma (só codificadas)', 0),
+    f('porta-pivotante', 'kit-porta-pivotante', 'Kit porta pivotante', 380),
+    f('janela-2f', 'nenhuma', 'Nenhuma (só codificadas)', 0),
+    f('janela-2f', 'kit-janela-correr', 'Kit janela de correr', 240),
+    f('janela-4f', 'nenhuma', 'Nenhuma (só codificadas)', 0),
+    f('janela-4f', 'kit-janela-correr', 'Kit janela de correr', 240),
+    f('light-holder', 'nenhuma', 'Nenhuma (só codificadas)', 0),
+    f('light-holder', 'kit-light-holder', 'Kit Light Holder', 650),
+    f('basculante', 'nenhuma', 'Nenhuma (só codificadas)', 0),
+    f('basculante', 'kit-basculante', 'Kit basculante/presilhas', 120)
+  ].concat(catalogoCodificadoPadrao_().map(function (c) {
+    return { id: c.codigo, produto: 'codificada', nome: c.descricao, preco: c.preco,
+             ativo: true, codigo: c.codigo, descricao: c.descricao,
+             categoria: c.categoria, cor: c.cor, unidade: c.unidade,
+             codigoDesenho: c.codigoDesenho || '' };
+  }));
 }
 
 // ---------------------------------------------------------------------------
@@ -454,8 +527,9 @@ function garantirEstrutura_() {
   for (var i = 0; i < nomes.length; i++) {
     garantirAba_(ss, nomes[i], ABAS[nomes[i]]);
   }
-  if (!lerConfig_('seedRealizado')) {
+  if (!lerConfig_('seedRealizado') || !lerConfig_('seedProjetoV3')) {
     executarSeed_();
+    gravarConfig_('seedProjetoV3', { em: agoraISO_() });
   }
 }
 
@@ -964,7 +1038,8 @@ function acaoCatalogo_() {
   return {
     precos: precosParaExibicao_(precos, false),
     produtos: produtos,
-    ferragens: ferragens
+    ferragens: ferragens,
+    catalogoCodificado: lerFerragens_().filter(function (f) { return f.produto === 'codificada' && f.ativo; })
   };
 }
 
@@ -995,6 +1070,152 @@ function buscarFerragem_(contexto, produtoId, ferragemId) {
     }
   }
   return null;
+}
+
+
+// Regras vão -> peça observadas nas folhas reais (espelho do front).
+var DESCONTOS_PADRAO_ = {
+  'porta-correr': { transpasse: -16, descontoAltura: 15, descontoLargura: 0 },
+  'porta-correr-1f': { transpasse: 0, descontoAltura: 0, descontoLargura: 0, acrescimo: 50 },
+  'porta-pivotante': { transpasse: 0, descontoAltura: 15, descontoLargura: 10 },
+  porta: { transpasse: 0, descontoAltura: 15, descontoLargura: 10 },
+  box: { transpasse: 50, descontoAlturaMovel: 20, descontoAlturaFixo: 55, diferencaLargura: 50 },
+  'box-pia': { transpasse: 30, descontoAltura: 30, descontoLargura: 0 },
+  janela: { transpasse: 51, descontoAlturaMovel: 20, descontoAlturaFixo: 60, diferencaLargura: 50 },
+  'janela-2f': { transpasse: 51, descontoAlturaMovel: 20, descontoAlturaFixo: 60, diferencaLargura: 50 },
+  'janela-4f': { transpasse: 0, descontoAlturaMovel: 20, descontoAlturaFixo: 60 },
+  'light-holder': { transpasse: 30, descontoAltura: 60, descontoLargura: 0 },
+  basculante: { transpasse: 0, descontoAltura: 10, descontoLargura: 10 },
+  fixo: { transpasse: 0, descontoAltura: 10, descontoLargura: 10 }
+};
+
+function gerarPecas_(itemBruto, largura, altura, rotulo) {
+  if (Array.isArray(itemBruto.pecas) && itemBruto.pecas.length) {
+    return itemBruto.pecas.map(function (peca) {
+      var larg = Number(peca.largura), alt = Number(peca.altura);
+      var qtd = Number(peca.quantidade != null ? peca.quantidade : (peca.qtd != null ? peca.qtd : 1));
+      if (!isFinite(larg) || larg <= 0 || !isFinite(alt) || alt <= 0) {
+        throw new Error(rotulo + ': peça com medida inválida.');
+      }
+      if (!isFinite(qtd) || qtd < 1 || Math.floor(qtd) !== qtd) {
+        throw new Error(rotulo + ': quantidade da peça inválida.');
+      }
+      return { largura: Math.round(larg), altura: Math.round(alt), quantidade: qtd,
+               tipoFolha: texto_(peca.tipoFolha), forma: texto_(peca.forma),
+               ferragens: peca.ferragens || [], furos: peca.furos || [],
+               recortes: peca.recortes || [], observacao: texto_(peca.observacao) };
+    });
+  }
+  var vaoL = itemBruto.vao && Number(itemBruto.vao.largura) > 0 ? Number(itemBruto.vao.largura) : largura;
+  var vaoA = itemBruto.vao && Number(itemBruto.vao.altura) > 0 ? Number(itemBruto.vao.altura) : altura;
+  var padrao = DESCONTOS_PADRAO_[texto_(itemBruto.produto)] || {};
+  function d(chave, def) {
+    if (itemBruto.descontos && itemBruto.descontos[chave] != null) return Number(itemBruto.descontos[chave]);
+    return padrao[chave] != null ? padrao[chave] : def;
+  }
+  function peca(larg, alt, tipoFolha) {
+    return { largura: Math.round(larg), altura: Math.round(alt), quantidade: 1,
+             tipoFolha: tipoFolha || '', ferragens: [], furos: [], recortes: [] };
+  }
+  var prod = texto_(itemBruto.produto);
+  if (prod === 'janela-4f') {
+    var larg4 = (vaoL + d('transpasse', 0)) / 4;
+    return [peca(larg4, vaoA - d('descontoAlturaFixo', 60), 'fixo'),
+            peca(larg4, vaoA - d('descontoAlturaMovel', 20), 'movel'),
+            peca(larg4, vaoA - d('descontoAlturaMovel', 20), 'movel'),
+            peca(larg4, vaoA - d('descontoAlturaFixo', 60), 'fixo')];
+  }
+  if (prod === 'light-holder') {
+    var lateral = (vaoL + d('transpasse', 30) + 120) / 3;
+    var altLH = vaoA - d('descontoAltura', 60);
+    return [peca(lateral, altLH, 'movel'), peca(lateral - 120, altLH, 'fixo'),
+            peca(lateral, altLH, 'movel')];
+  }
+  if (prod === 'janela' || prod === 'janela-2f' || prod === 'box') {
+    var soma = vaoL + d('transpasse', 0), dif = d('diferencaLargura', 50);
+    return [peca((soma + dif) / 2, vaoA - d('descontoAlturaMovel', 20), 'movel'),
+            peca((soma - dif) / 2, vaoA - d('descontoAlturaFixo', 60), 'fixo')];
+  }
+  if (prod === 'porta-correr' || prod === 'box-pia') {
+    var largFolha = (vaoL - d('descontoLargura', 0) + d('transpasse', 0)) / 2;
+    var altFolha = vaoA - d('descontoAltura', 0);
+    return [peca(largFolha, altFolha, 'movel'), peca(largFolha, altFolha, 'movel')];
+  }
+  if (prod === 'porta-correr-1f') {
+    var acrescimo = itemBruto.padrao ? 0 : d('acrescimo', 50);
+    return [peca(vaoL + acrescimo, vaoA + acrescimo, 'movel')];
+  }
+  var descA = itemBruto.perfilU ? 25 : d('descontoAltura', 0);
+  var descL = itemBruto.perfilU ? 25 : d('descontoLargura', 0);
+  return [peca(vaoL - descL, vaoA - descA, '')];
+}
+
+// Metragem faturável: dimensão de cada peça arredondada para cima
+// ao múltiplo de 50mm (regra das folhas reais).
+function metragemPecas_(pecas) {
+  function teto50(mm) { return Math.ceil(mm / 50) * 50; }
+  // Arredondamento por peça (3 casas; nos ,0005, para o par).
+  function arred3(v) {
+    var escalado = v * 1000, piso = Math.floor(escalado), resto = escalado - piso;
+    var r = resto > 0.500001 ? piso + 1
+      : resto < 0.499999 ? piso : (piso % 2 === 0 ? piso : piso + 1);
+    return r / 1000;
+  }
+  var soma = 0;
+  (pecas || []).forEach(function (p) {
+    soma += arred3((teto50(p.largura) / 1000) * (teto50(p.altura) / 1000) * (Number(p.quantidade) || 1));
+  });
+  return Math.round(soma * 1000) / 1000;
+}
+
+function precificarCodificadas_(contexto, itemBruto, rotulo) {
+  var catalogo = contexto.ferragens.filter(function (f) { return f.produto === 'codificada'; });
+  if (!catalogo.length) catalogo = catalogoCodificadoPadrao_();
+  var linhas = [], avulsos = [], total = 0;
+  function buscar(codigo) {
+    var alvo = texto_(codigo).toUpperCase();
+    for (var i = 0; i < catalogo.length; i++) {
+      if (texto_(catalogo[i].codigo || catalogo[i].id).toUpperCase() === alvo) return catalogo[i];
+    }
+    return null;
+  }
+  function processar(lista, destino, exigeCatalogo) {
+    (lista || []).forEach(function (linha) {
+      if (!linha) return;
+      var qtd = Number(linha.quantidade != null ? linha.quantidade : (linha.qtd != null ? linha.qtd : 1));
+      if (!isFinite(qtd) || qtd <= 0) throw new Error(rotulo + ': quantidade inválida em item codificado.');
+      var cat = linha.codigo ? buscar(linha.codigo) : null;
+      if (linha.codigo && !cat && exigeCatalogo) {
+        throw new Error(rotulo + ': código de ferragem não encontrado: ' + linha.codigo);
+      }
+      var unit = cat ? (Number(cat.preco) || 0) : (Number(linha.precoUnitario) || 0);
+      var registro = {
+        codigo: cat ? texto_(cat.codigo || cat.id) : texto_(linha.codigo),
+        descricao: cat ? texto_(cat.descricao || cat.nome) : texto_(linha.descricao),
+        categoria: cat ? texto_(cat.categoria) : texto_(linha.categoria),
+        cor: cat ? texto_(cat.cor) : texto_(linha.cor),
+        unidade: cat ? (texto_(cat.unidade) || 'UN') : (texto_(linha.unidade) || 'UN'),
+        tamanho: linha.tamanho != null ? linha.tamanho : 0,
+        m2: Number(linha.m2) || 0,
+        quantidade: qtd,
+        precoUnitario: arredondar_(unit, 2),
+        total: arredondar_(unit * qtd, 2),
+        posicao: texto_(linha.posicao)
+      };
+      destino.push(registro);
+      total += registro.total;
+    });
+  }
+  processar(itemBruto.ferragensCodificadas, linhas, true);
+  (itemBruto.pecas || []).forEach(function (peca) {
+    processar((peca.ferragens || []).map(function (f) {
+      return { codigo: f.codigo,
+               quantidade: (Number(f.quantidade) || 1) * (Number(peca.quantidade) || 1),
+               posicao: f.posicao || '' };
+    }), linhas, true);
+  });
+  processar(itemBruto.itensAvulsos, avulsos, false);
+  return { linhas: linhas, avulsos: avulsos, total: arredondar_(total, 2) };
 }
 
 /** Valida um item recebido e devolve o item calculado (com custo interno). */
@@ -1066,15 +1287,24 @@ function calcularItem_(contexto, itemBruto, indice) {
 
   var instalacao = paraBooleano_(itemBruto.instalacao, false);
 
-  // --- Fórmula (por peça) ---
-  var areaReal = (largura / 1000) * (altura / 1000);
-  var areaCobrada = Math.max(areaReal, Number(precos.areaMinimaM2));
+  // --- Fórmula (por conjunto; metragem = soma das peças reais) ---
+  var pecas = gerarPecas_(itemBruto, largura, altura, rotulo);
+  var areaReal = 0, perimetro = 0, numPecas = 0, furosPecas = 0;
+  pecas.forEach(function (peca) {
+    areaReal += (peca.largura / 1000) * (peca.altura / 1000) * peca.quantidade;
+    perimetro += 2 * (peca.largura + peca.altura) / 1000 * peca.quantidade;
+    numPecas += peca.quantidade;
+    (peca.furos || []).forEach(function (f) { furosPecas += Number(f.quantidade) || 2; });
+  });
+  if (furosPecas > 0 && !itemBruto.furos) furos = furosPecas;
+  var metragemUnit = metragemPecas_(pecas);
+  var areaCobrada = Math.max(metragemUnit, Number(precos.areaMinimaM2 || 0) * Math.max(numPecas, 1));
   var precoM2 = Number(precos.m2[tipo][String(espessura)]) * Number(precos.multiplicadorCor[cor]);
   var subtotalVidro = areaCobrada * precoM2;
-  var perimetro = 2 * (largura + altura) / 1000;
   var valorAcabamento = perimetro * Number(precos.acabamentoMetro[acabamento]) +
     furos * Number(precos.precoFuro);
-  var valorFerragens = precoFerragem;
+  var codificadas = precificarCodificadas_(contexto, itemBruto, rotulo);
+  var valorFerragens = precoFerragem + codificadas.total;
   var valorInstalacao = instalacao
     ? Number(precos.instalacao.base) + Number(precos.instalacao.porM2) * areaCobrada
     : 0;
@@ -1095,6 +1325,18 @@ function calcularItem_(contexto, itemBruto, indice) {
     instalacao: instalacao,
     largura: largura,
     altura: altura,
+    vao: itemBruto.vao && Number(itemBruto.vao.largura) > 0
+      ? { largura: Number(itemBruto.vao.largura), altura: Number(itemBruto.vao.altura) }
+      : { largura: largura, altura: altura },
+    pecas: pecas,
+    padrao: !!itemBruto.padrao,
+    semRoldanas: !!itemBruto.semRoldanas,
+    perfilU: !!itemBruto.perfilU,
+    projeto: itemBruto.projeto || null,
+    ferragensCodificadas: codificadas.linhas,
+    itensAvulsos: codificadas.avulsos,
+    metragem: arredondar_(metragemUnit * quantidade, 3),
+    numPecas: numPecas * quantidade,
     quantidade: quantidade,
     obs: texto_(itemBruto.obs),
     // Campos calculados no servidor. As áreas são por peça; os valores
@@ -1124,11 +1366,13 @@ function recalcularPedido_(contexto, pedido) {
   var itensCalculados = [];
   var subtotal = 0;
   var custoTotal = 0;
+  var m2Total = 0;
   for (var i = 0; i < pedido.itens.length; i++) {
     var item = calcularItem_(contexto, pedido.itens[i], i);
     itensCalculados.push(item);
     subtotal += item.total;
     custoTotal += item.custo;
+    m2Total += Number(item.metragem) || 0;
   }
   pedido.itens = itensCalculados;
   pedido.subtotal = arredondar_(subtotal, 2);
@@ -1136,6 +1380,7 @@ function recalcularPedido_(contexto, pedido) {
   pedido.descontoValor = arredondar_(pedido.subtotal * pedido.descontoPct / 100, 2);
   pedido.total = arredondar_(pedido.subtotal - pedido.descontoValor, 2);
   pedido.custoTotal = arredondar_(custoTotal, 2);
+  pedido.m2Total = arredondar_(m2Total, 3);
   return pedido;
 }
 
@@ -1165,7 +1410,12 @@ function validarClientePedido_(clienteBruto) {
     nome: texto_(clienteBruto.nome),
     telefone: texto_(clienteBruto.telefone),
     email: texto_(clienteBruto.email).toLowerCase(),
-    endereco: texto_(clienteBruto.endereco)
+    endereco: texto_(clienteBruto.endereco),
+    codigo: texto_(clienteBruto.codigo), cpfCnpj: texto_(clienteBruto.cpfCnpj),
+    rgIe: texto_(clienteBruto.rgIe), bairro: texto_(clienteBruto.bairro),
+    cidade: texto_(clienteBruto.cidade), cep: texto_(clienteBruto.cep),
+    rota: texto_(clienteBruto.rota), uf: texto_(clienteBruto.uf),
+    celular: texto_(clienteBruto.celular)
   };
   if (!cliente.nome) throw new Error('Informe o nome do cliente.');
   if (somenteDigitos_(cliente.telefone).length < 8) {
@@ -1178,7 +1428,7 @@ function validarClientePedido_(clienteBruto) {
 }
 
 function financeiroPadrao_() {
-  return { entrada: 0, formaPagamento: '', parcelas: [] };
+  return { entrada: 0, formaPagamento: '', formaCondicao: '', parcelas: [] };
 }
 
 function validarFinanceiro_(financeiroBruto) {
@@ -1212,6 +1462,7 @@ function validarFinanceiro_(financeiroBruto) {
   return {
     entrada: arredondar_(entrada, 2),
     formaPagamento: texto_(financeiroBruto.formaPagamento),
+    formaCondicao: texto_(financeiroBruto.formaCondicao || financeiroBruto.formaPagamento),
     parcelas: parcelas
   };
 }
@@ -1424,6 +1675,7 @@ function acaoCriarPedido_(token, dados) {
     atualizadoEm: agora,
     status: status,
     cliente: cliente,
+    projeto: dados.projeto || (dados.itens[0] && dados.itens[0].projeto) || {},
     vendedor: usuario
       ? (usuario.perfil === 'administrador' && texto_(dados.vendedor)
           ? texto_(dados.vendedor)
@@ -1592,14 +1844,18 @@ function acaoAtualizarPedido_(usuario, dados) {
     detalhes.push('Itens atualizados (' + mudancas.itens.length + ' item(ns))');
   }
   if (mudancas.cliente !== undefined) {
-    var clienteMesclado = {
-      nome: mudancas.cliente.nome !== undefined ? mudancas.cliente.nome : pedido.cliente.nome,
-      telefone: mudancas.cliente.telefone !== undefined ? mudancas.cliente.telefone : pedido.cliente.telefone,
-      email: mudancas.cliente.email !== undefined ? mudancas.cliente.email : pedido.cliente.email,
-      endereco: mudancas.cliente.endereco !== undefined ? mudancas.cliente.endereco : pedido.cliente.endereco
-    };
+    var clienteMesclado = {};
+    ['nome','telefone','email','endereco','codigo','cpfCnpj','rgIe','bairro','cidade','cep','rota','uf','celular']
+      .forEach(function (campo) {
+        clienteMesclado[campo] = mudancas.cliente[campo] !== undefined
+          ? mudancas.cliente[campo] : pedido.cliente[campo];
+      });
     pedido.cliente = validarClientePedido_(clienteMesclado);
     detalhes.push('Dados do cliente atualizados');
+  }
+  if (mudancas.projeto !== undefined) {
+    pedido.projeto = mudancas.projeto || {};
+    detalhes.push('Projeto atualizado');
   }
   if (mudancas.vendedor !== undefined) {
     pedido.vendedor = texto_(mudancas.vendedor);
@@ -1777,10 +2033,24 @@ function acaoProdutosPrecos_(usuario, dados) {
       normalizarChavesPrecos_(precosBrutos));
     validarPrecos_(precosMesclados);
     gravarPrecos_(precosMesclados);
+    if (Array.isArray(dados.catalogoCodificado)) {
+      excluirRegistrosPorValor_('Ferragens', 'produto', 'codificada');
+      dados.catalogoCodificado.forEach(function (c) {
+        if (!texto_(c.codigo)) throw new Error('Ferragem codificada sem código.');
+        var precoCod = numeroObrigatorio_(c.preco, 'Preço de ' + c.codigo);
+        if (precoCod < 0) throw new Error('Preço negativo: ' + c.codigo);
+        gravarFerragem_({ id: texto_(c.codigo), produto: 'codificada',
+          nome: texto_(c.descricao), preco: arredondar_(precoCod, 2), ativo: true,
+          codigo: texto_(c.codigo), descricao: texto_(c.descricao),
+          categoria: texto_(c.categoria), cor: texto_(c.cor),
+          unidade: texto_(c.unidade) || 'UN', codigoDesenho: texto_(c.codigoDesenho) });
+      });
+    }
     return {
       precos: precosParaExibicao_(lerPrecos_(), true),
       produtos: lerProdutos_(),
-      ferragens: lerFerragens_()
+      ferragens: lerFerragens_(),
+      catalogoCodificado: lerFerragens_().filter(function (f) { return f.produto === 'codificada'; })
     };
   }
 
@@ -2346,8 +2616,9 @@ function estatisticasPeriodo_(pedidos, inicio, fim, comCustos, agora) {
       for (var j = 0; j < pedido.itens.length; j++) {
         var item = pedido.itens[j];
         var quantidade = Number(item.quantidade) || 0;
-        var areaItem = (Number(item.largura) || 0) / 1000 *
-          ((Number(item.altura) || 0) / 1000) * quantidade;
+        var areaItem = item.metragem != null ? Number(item.metragem) || 0
+          : (Number(item.largura) || 0) / 1000 *
+            ((Number(item.altura) || 0) / 1000) * quantidade;
         m2Vendidos += areaItem;
 
         if (!porProduto[item.produto]) {

@@ -114,7 +114,7 @@
     if (bruto) {
       try {
         var db = JSON.parse(bruto);
-        if (db && db.versao === 1 && Array.isArray(db.pedidos)) return db;
+        if (db && db.versao === 3 && Array.isArray(db.pedidos)) return db;
       } catch (e) { /* banco corrompido: recria o seed abaixo */ }
     }
     var novo = criarSeed();
@@ -165,6 +165,7 @@
     }
     return {
       formaPagamento: parcelas.length ? 'Entrada + parcelas' : 'À vista',
+      formaCondicao: parcelas.length ? 'Entrada + parcelas' : 'À vista',
       // Entrada é valor numérico (considerada recebida na aprovação).
       entrada: entradaPct > 0 ? entradaValor : 0,
       parcelas: parcelas
@@ -174,6 +175,7 @@
   function criarSeed() {
     var precos = clone(VD.PRECOS_PADRAO);
     var ferragens = clone(VD.FERRAGENS_PADRAO);
+    ferragens.codificadas = clone(VD.CATALOGO_FERRAGENS);
 
     var usuarios = [
       { nome: 'Administrador', email: 'admin@vidracaria.local',
@@ -204,6 +206,8 @@
       { id: 'cli-8', nome: 'Marcos Vinícius Rocha', telefone: '(11) 98765-1008',
         email: 'marcos.rocha@exemplo.com', endereco: 'Av. Faria Lima, 2000 - Itaim Bibi' }
     ].map(function (c, i) {
+      c.codigo = String(100 + i); c.cpfCnpj = ''; c.rgIe = '';
+      c.bairro = ''; c.cidade = 'Marabá'; c.cep = ''; c.rota = ''; c.uf = 'PA'; c.celular = c.telefone;
       c.observacoes = '';
       c.criadoEm = diasAtrasISO(55 - i * 5, 9);
       c.atualizadoEm = c.criadoEm;
@@ -329,8 +333,10 @@
       return {
         numero: numeroPedido,
         clienteId: cliente.id,
-        cliente: { nome: cliente.nome, telefone: cliente.telefone,
-                   email: cliente.email, endereco: cliente.endereco },
+        cliente: clone(cliente),
+        projeto: { referencia: 'Y-DEMO' + (indice + 1), projetista: 'Projetista Demo',
+                   modelo: '', numeroCliente: cliente.codigo,
+                   impressoDesteLado: false, impressoOposto: false },
         itens: calculo.itensCalculados,
         subtotal: calculo.subtotal,
         descontoPct: spec.descontoPct,
@@ -401,7 +407,7 @@
     });
 
     return {
-      versao: 1,
+      versao: 3,
       sequenciaPedido: pedidos.length,
       usuarios: usuarios,
       sessoes: {}, // token -> email (só demo)
@@ -469,6 +475,11 @@
       telefone: texto(cliente.telefone),
       email: texto(cliente.email),
       endereco: texto(cliente.endereco),
+      codigo: texto(cliente.codigo), cpfCnpj: texto(cliente.cpfCnpj),
+      rgIe: texto(cliente.rgIe), bairro: texto(cliente.bairro),
+      cidade: texto(cliente.cidade), cep: texto(cliente.cep),
+      rota: texto(cliente.rota), uf: texto(cliente.uf),
+      celular: texto(cliente.celular),
       observacoes: texto(cliente.observacoes)
     };
   }
@@ -521,6 +532,19 @@
         return { id: texto(f.id), nome: texto(f.nome), preco: VD.arred(preco) };
       });
     });
+    if (Array.isArray(ferragens.codificadas)) {
+      saida.codificadas = ferragens.codificadas.map(function (f) {
+        if (!f || !texto(f.codigo)) erro('Ferragem codificada sem código.');
+        var preco = numero(f.preco, NaN);
+        if (isNaN(preco) || preco < 0) erro('Preço inválido: ' + f.codigo + '.');
+        return { codigo: texto(f.codigo), descricao: texto(f.descricao),
+          categoria: texto(f.categoria), cor: texto(f.cor),
+          unidade: texto(f.unidade) || 'UN', preco: VD.arred(preco),
+          codigoDesenho: texto(f.codigoDesenho) };
+      });
+    } else {
+      saida.codificadas = clone(VD.CATALOGO_FERRAGENS);
+    }
     return saida;
   }
 
@@ -545,6 +569,7 @@
     var parcelas = Array.isArray(financeiro.parcelas) ? financeiro.parcelas : [];
     return {
       formaPagamento: texto(financeiro.formaPagamento),
+      formaCondicao: texto(financeiro.formaCondicao || financeiro.formaPagamento),
       entrada: VD.arred(Math.max(0, numero(
         financeiro.entrada && typeof financeiro.entrada === 'object'
           ? financeiro.entrada.valor : financeiro.entrada, 0))),
@@ -670,6 +695,9 @@
       clienteCadastrado = {
         id: VD.uid(), nome: cliente.nome, telefone: cliente.telefone,
         email: cliente.email, endereco: cliente.endereco,
+        codigo: cliente.codigo, cpfCnpj: cliente.cpfCnpj, rgIe: cliente.rgIe,
+        bairro: cliente.bairro, cidade: cliente.cidade, cep: cliente.cep,
+        rota: cliente.rota, uf: cliente.uf, celular: cliente.celular,
         observacoes: cliente.observacoes,
         criadoEm: agoraISO(), atualizadoEm: agoraISO()
       };
@@ -679,8 +707,8 @@
     var pedido = {
       numero: numeroPedido,
       clienteId: clienteCadastrado.id,
-      cliente: { nome: cliente.nome, telefone: cliente.telefone,
-                 email: cliente.email, endereco: cliente.endereco },
+      cliente: cliente,
+      projeto: dados.projeto || (dados.itens[0] && dados.itens[0].projeto) || {},
       itens: dados.itens,
       descontoPct: descontoPct,
       status: 'Novo',
@@ -692,7 +720,8 @@
       prazoEntrega: texto(dados.prazoEntrega) || null,
       motivoCancelamento: '',
       retrabalhoItens: 0, itensProduzidos: 0,
-      financeiro: { formaPagamento: '', entrada: null, parcelas: [] },
+      financeiro: usuario && dados.financeiro ? validarFinanceiro(dados.financeiro)
+        : { formaPagamento: '', entrada: null, parcelas: [] },
       historico: []
     };
     recalcular(pedido, db, descontoPct); // valida itens e preços atuais
@@ -783,8 +812,7 @@
 
     if (mudancas.cliente != null) {
       var cliente = validarCliente(mudancas.cliente);
-      pedido.cliente = { nome: cliente.nome, telefone: cliente.telefone,
-                         email: cliente.email, endereco: cliente.endereco };
+      pedido.cliente = cliente;
       descricoes.push('Dados do cliente atualizados');
     }
     if (mudancas.itens != null || mudancas.descontoPct != null) {
@@ -800,6 +828,7 @@
       recalcular(pedido, db, descontoPct); // preço sempre recalculado aqui
       descricoes.push(mudancas.itens != null ? 'Itens atualizados' : 'Desconto atualizado');
     }
+    if (mudancas.projeto != null) { pedido.projeto = mudancas.projeto; descricoes.push('Projeto atualizado'); }
     if (mudancas.vendedor != null) pedido.vendedor = texto(mudancas.vendedor);
     if (mudancas.observacoes != null) pedido.observacoes = texto(mudancas.observacoes);
     if (mudancas.prazoEntrega !== undefined) {
@@ -906,8 +935,12 @@
     if (dados.op === 'salvarPrecos') {
       exigirPerfil(usuario, ['administrador']);
       if (dados.precos != null) db.precos = validarPrecos(dados.precos);
-      if (dados.ferragens != null) db.ferragens = validarFerragens(dados.ferragens);
-      if (dados.precos == null && dados.ferragens == null) {
+      if (dados.ferragens != null && !Array.isArray(dados.ferragens)) db.ferragens = validarFerragens(dados.ferragens);
+      if (Array.isArray(dados.catalogoCodificado)) {
+        var tmp = clone(db.ferragens); tmp.codificadas = dados.catalogoCodificado;
+        db.ferragens = validarFerragens(tmp);
+      }
+      if (dados.precos == null && dados.ferragens == null && !dados.catalogoCodificado) {
         erro('Informe os preços ou as ferragens para salvar.');
       }
       return { precos: clone(db.precos), ferragens: clone(db.ferragens) };
@@ -1340,7 +1373,7 @@
         break;
       }
       case 'catalogo':
-        resultado = { precos: clone(db.precos), ferragens: clone(db.ferragens) };
+        resultado = { precos: clone(db.precos), ferragens: clone(db.ferragens), catalogoCodificado: clone(db.ferragens.codificadas || VD.CATALOGO_FERRAGENS) };
         break;
       case 'criarPedido': resultado = acaoCriarPedido(db, dados); break;
       case 'acompanharPedido': resultado = acaoAcompanharPedido(db, dados); break;

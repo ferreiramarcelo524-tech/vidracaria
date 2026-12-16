@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vidraçaria — Orçamento e acompanhamento</title>
+<title>Amazon Glass — Orçamento e acompanhamento</title>
 <meta name="description" content="Monte seu orçamento de vidros sob medida, envie o pedido e acompanhe o andamento.">
 <link rel="stylesheet" href="assets/css/estilo.css">
 </head>
@@ -80,13 +80,13 @@
               <select id="campo-acabamento" name="acabamento"></select>
             </div>
             <div class="campo">
-              <label for="campo-largura">Largura (mm)</label>
+              <label for="campo-largura">Largura do vão (mm)</label>
               <input type="number" id="campo-largura" name="largura" inputmode="numeric"
                      min="1" step="1" required>
               <small class="texto-menor" id="limites-largura"></small>
             </div>
             <div class="campo">
-              <label for="campo-altura">Altura (mm)</label>
+              <label for="campo-altura">Altura do vão (mm)</label>
               <input type="number" id="campo-altura" name="altura" inputmode="numeric"
                      min="1" step="1" required>
               <small class="texto-menor" id="limites-altura"></small>
@@ -110,6 +110,10 @@
                 <input type="checkbox" id="campo-instalacao" name="instalacao">
                 <span>Incluir instalação</span>
               </label>
+            </div>
+            <div class="campo campo-largo">
+              <label for="campo-referencia">Referência do projeto (ex.: Y-PORTA)</label>
+              <input type="text" id="campo-referencia" name="referencia" placeholder="Y-...">
             </div>
             <div class="campo campo-largo">
               <label for="campo-obs">Observação</label>

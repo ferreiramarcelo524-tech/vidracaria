@@ -237,6 +237,12 @@
       instalacao: !!$('campo-instalacao').checked,
       largura: Number($('campo-largura').value),
       altura: Number($('campo-altura').value),
+      vao: { largura: Number($('campo-largura').value), altura: Number($('campo-altura').value) },
+      projeto: {
+        referencia: $('campo-referencia') ? $('campo-referencia').value.trim() : '',
+        projetista: '', modelo: '', numeroCliente: '',
+        impressoDesteLado: false, impressoOposto: false
+      },
       quantidade: Math.max(1, parseInt($('campo-quantidade').value, 10) || 1),
       obs: $('campo-obs').value.trim()
     };
@@ -335,54 +341,10 @@
   }
 
   function svgPreview(item) {
-    var VB_W = 420, VB_H = 360;
-    var margemEsq = 58, margemDir = 16, margemTopo = 16, margemBase = 46;
-    var areaW = VB_W - margemEsq - margemDir;
-    var areaH = VB_H - margemTopo - margemBase;
-    var largura = Number(item.largura) > 0 ? Number(item.largura) : 1000;
-    var altura = Number(item.altura) > 0 ? Number(item.altura) : 1000;
-    var escala = Math.min(areaW / largura, areaH / altura);
-    var w = Math.max(24, largura * escala);
-    var h = Math.max(24, altura * escala);
-    var x = margemEsq + (areaW - w) / 2;
-    var y = margemTopo + (areaH - h) / 2;
-    var cor = CORES_SVG[item.cor] || CORES_SVG.incolor;
-    var cota = 'stroke="#0a4d63" stroke-width="1.4"';
-    var textoCota = 'fill="#0a4d63" font-size="14" font-weight="700" font-family="inherit"';
-
-    var s = '<svg viewBox="0 0 ' + VB_W + ' ' + VB_H + '" role="img" aria-label="Pré-visualização: ' +
-      esc(descricaoItem(item)) + ', ' + esc(medidasTexto(item)) + '">';
-    s += desenhoProduto(item.produto, x, y, w, h, cor);
-
-    // furos (indicativos, alinhados à esquerda)
-    var furos = Math.min(Math.max(0, parseInt(item.furos, 10) || 0), 8);
-    for (var i = 0; i < furos; i++) {
-      var fy = furos === 1 ? y + h / 2 : y + h * (0.15 + 0.7 * i / (furos - 1));
-      s += '<circle cx="' + (x + 18).toFixed(1) + '" cy="' + fy.toFixed(1) +
-        '" r="6" fill="#f4f7f9" stroke="#5f737d" stroke-width="2"/>';
+    if (typeof VD.svgTecnico === 'function') {
+      return VD.svgTecnico(item, { larguraPx: 520, alturaPx: 400 });
     }
-
-    // cota de largura (embaixo)
-    var cy = y + h + 24;
-    s += '<line x1="' + x.toFixed(1) + '" y1="' + (y + h + 6) + '" x2="' + x.toFixed(1) +
-      '" y2="' + (cy + 5) + '" ' + cota + '/>';
-    s += '<line x1="' + (x + w).toFixed(1) + '" y1="' + (y + h + 6) + '" x2="' + (x + w).toFixed(1) +
-      '" y2="' + (cy + 5) + '" ' + cota + '/>';
-    s += '<line x1="' + x.toFixed(1) + '" y1="' + cy + '" x2="' + (x + w).toFixed(1) + '" y2="' + cy + '" ' + cota + '/>';
-    s += '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (cy + 19) + '" text-anchor="middle" ' +
-      textoCota + '>' + esc(fmtNum(largura)) + ' mm</text>';
-
-    // cota de altura (à esquerda)
-    var cx = x - 22;
-    s += '<line x1="' + (x - 6) + '" y1="' + y.toFixed(1) + '" x2="' + (cx - 5) + '" y2="' + y.toFixed(1) + '" ' + cota + '/>';
-    s += '<line x1="' + (x - 6) + '" y1="' + (y + h).toFixed(1) + '" x2="' + (cx - 5) + '" y2="' + (y + h).toFixed(1) + '" ' + cota + '/>';
-    s += '<line x1="' + cx + '" y1="' + y.toFixed(1) + '" x2="' + cx + '" y2="' + (y + h).toFixed(1) + '" ' + cota + '/>';
-    s += '<text x="' + (cx - 8) + '" y="' + (y + h / 2).toFixed(1) + '" text-anchor="middle" ' +
-      'transform="rotate(-90 ' + (cx - 8) + ' ' + (y + h / 2).toFixed(1) + ')" ' +
-      textoCota + '>' + esc(fmtNum(altura)) + ' mm</text>';
-
-    s += '</svg>';
-    return s;
+    return '';
   }
 
   function atualizarPreview() {
@@ -682,7 +644,10 @@
         id: item.id, produto: item.produto, tipo: item.tipo, espessura: item.espessura,
         cor: item.cor, acabamento: item.acabamento, furos: item.furos,
         ferragemId: item.ferragemId || null, instalacao: !!item.instalacao,
-        largura: item.largura, altura: item.altura,
+        largura: item.largura, altura: item.altura, vao: item.vao || null,
+        pecas: item.pecas || null, projeto: item.projeto || null,
+        ferragensCodificadas: item.ferragensCodificadas || [],
+        itensAvulsos: item.itensAvulsos || [],
         quantidade: item.quantidade, obs: item.obs || ''
       };
     });
@@ -782,60 +747,17 @@
       return;
     }
     var cliente = lerCliente();
-    var pedido = calcularPedido(estado.carrinho);
-    var hoje = new Date();
-    var validade = new Date(hoje.getTime() + 15 * 24 * 60 * 60 * 1000);
-
-    var linhasItens = estado.carrinho.map(function (item, indice) {
-      var detalhes = [];
-      if (Number(item.furos) > 0) detalhes.push(fmtNum(item.furos) + ' furo(s)');
-      if (item.instalacao) detalhes.push('com instalação');
-      if (item.obs) detalhes.push('Obs.: ' + item.obs);
-      return '<tr>' +
-        '<td>' + (indice + 1) + '</td>' +
-        '<td>' + esc(descricaoItem(item)) +
-          (detalhes.length ? '<br><small>' + esc(detalhes.join(' · ')) + '</small>' : '') + '</td>' +
-        '<td>' + esc(medidasTexto(item)) + '</td>' +
-        '<td class="numero">' + esc(fmtM2(item.areaCobrada)) + '</td>' +
-        '<td class="numero valor">' + esc(fmtBRL(item.total)) + '</td>' +
-        '</tr>';
-    }).join('');
-
-    var dadosCliente = '';
-    if (cliente.nome || cliente.telefone || cliente.email || cliente.endereco) {
-      dadosCliente = '<h3>Cliente</h3><p>' +
-        [cliente.nome, cliente.telefone, cliente.email, cliente.endereco]
-          .filter(Boolean).map(esc).join('<br>') + '</p>';
-    }
-
-    $('impressao').innerHTML =
-      '<div class="impressao-cabecalho">' +
-        '<h1>' + esc(CFG.LOJA_NOME || 'Vidraçaria') + '</h1>' +
-        (CFG.LOJA_ENDERECO ? '<p>' + esc(CFG.LOJA_ENDERECO) + '</p>' : '') +
-        (CFG.LOJA_WHATSAPP ? '<p>WhatsApp: ' + esc(CFG.LOJA_WHATSAPP) + '</p>' : '') +
-        '<h2>Orçamento' +
-          (estado.ultimoPedido && estado.ultimoPedido.numero != null
-            ? ' — Pedido nº ' + esc(estado.ultimoPedido.numero) : '') + '</h2>' +
-        '<p>Emitido em ' + esc(fmtData(hoje)) + ' · Válido até ' + esc(fmtData(validade)) +
-          ' (15 dias)</p>' +
-      '</div>' +
-      dadosCliente +
-      '<div class="tabela-wrap"><table class="tabela">' +
-        '<thead><tr><th>#</th><th>Item</th><th>Medidas</th>' +
-        '<th class="numero">Área cobrada</th><th class="numero">Valor</th></tr></thead>' +
-        '<tbody>' + linhasItens + '</tbody>' +
-        '<tfoot>' +
-          '<tr><td colspan="4" class="numero">Subtotal</td>' +
-            '<td class="numero">' + esc(fmtBRL(pedido.subtotal)) + '</td></tr>' +
-          '<tr><td colspan="4" class="numero"><strong>Total</strong></td>' +
-            '<td class="numero valor">' + esc(fmtBRL(pedido.total)) + '</td></tr>' +
-        '</tfoot>' +
-      '</table></div>' +
-      '<div class="impressao-rodape">' +
-        '<p>Orçamento válido por 15 dias. Medidas, prazo e valores finais serão ' +
-        'confirmados pela loja antes da produção.</p>' +
-      '</div>';
-
+    var calculo = calcularPedido(estado.carrinho);
+    var pedidoDoc = {
+      numero: estado.ultimoPedido && estado.ultimoPedido.numero,
+      cliente: cliente, itens: estado.carrinho,
+      subtotal: calculo.subtotal, descontoValor: calculo.descontoValor,
+      total: calculo.total, criadoEm: new Date().toISOString(),
+      projeto: (estado.carrinho[0] && estado.carrinho[0].projeto) || {},
+      financeiro: {}
+    };
+    $('impressao').innerHTML = VD.htmlOrcamento(pedidoDoc) +
+      estado.carrinho.map(function (item) { return VD.htmlFolhaProjeto(pedidoDoc, item); }).join('');
     window.print();
   }
 

@@ -24,14 +24,16 @@ window.VD_CONFIG = {
   API_URL: '',
 
   // Nome da loja exibido nas telas, orçamentos e mensagens.
-  LOJA_NOME: 'Vidraçaria Modelo',
+  LOJA_NOME: 'Amazon Vidros e Alumínios Eireli',
+  LOJA_FANTASIA: 'Amazon Glass',
 
   // WhatsApp da loja só com dígitos, com código do país e DDD.
   // Exemplo: 55 (Brasil) + 11 (DDD) + 999999999 (número).
-  LOJA_WHATSAPP: '5511999999999',
+  LOJA_WHATSAPP: '559491228108',
+  LOJA_TELEFONE: '94 91228-108',
 
   // Endereço da loja (opcional; exibido no rodapé/orçamento quando preenchido).
-  LOJA_ENDERECO: '',
+  LOJA_ENDERECO: 'Rua das Torres, 4 - Nossa Sra. Aparecida - Marabá - PA - 68504-130',
 
   // Área mínima cobrada por peça, em m² (o preço padrão também guarda
   // esse valor em precos.areaMinimaM2; este aqui é o padrão inicial).
