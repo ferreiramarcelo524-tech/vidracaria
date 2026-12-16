@@ -37,5 +37,5 @@ window.VD_CONFIG = {
 
   // Área mínima cobrada por peça, em m² (o preço padrão também guarda
   // esse valor em precos.areaMinimaM2; este aqui é o padrão inicial).
-  AREA_MINIMA_PADRAO: 0.25
+  AREA_MINIMA_PADRAO: 0
 };

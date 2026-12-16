@@ -155,7 +155,7 @@ var ABAS = {
 
 function precosPadrao_() {
   return {
-    areaMinimaM2: 0.25,
+    areaMinimaM2: 0, // sem mínimo aparente nas folhas reais (configurável)
     m2: {
       comum:     { '4': 160, '6': 210, '8': 280, '10': 360 },
       temperado: { '4': 280, '6': 340, '8': 430, '10': 540 },
