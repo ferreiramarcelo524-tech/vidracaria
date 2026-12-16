@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel administrativo — Vidraçaria</title>
+<link rel="stylesheet" href="assets/css/estilo.css">
+<style>
+  /* Complementos locais do painel (o visual principal vem de estilo.css) */
+  .atrasado { color: #c0392b; font-weight: 700; }
+  .kanban-coluna.arrastando-sobre { outline: 2px dashed #2e86c1; outline-offset: -4px; }
+  .kanban-card[draggable="true"] { cursor: grab; }
+  .kanban-card.arrastando { opacity: .45; }
+  .tabela-rolavel { overflow-x: auto; }
+  .linha-acoes { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  .item-novo { border: 1px solid rgba(128,128,128,.35); border-radius: 8px; padding: .75rem; margin-bottom: .75rem; }
+  #impressao { display: none; }
+  @media print {
+    .topo, .container, #modal-raiz, #alerta-global { display: none !important; }
+    #impressao { display: block !important; color: #000; background: #fff; }
+    #impressao table { width: 100%; border-collapse: collapse; }
+    #impressao th, #impressao td { border: 1px solid #999; padding: 6px; text-align: left; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div>
+    <strong id="loja-nome">Vidraçaria</strong>
+    <span class="texto-menor"> — Painel administrativo</span>
+  </div>
+  <div id="topo-usuario" class="linha-acoes oculto">
+    <span id="usuario-info"></span>
+    <button type="button" class="btn btn-secundario btn-pequeno oculto" id="btn-demo-reset">Restaurar dados demo</button>
+    <button type="button" class="btn btn-secundario btn-pequeno" id="btn-sair">Sair</button>
+  </div>
+</header>
+
+<main class="container">
+  <div id="alerta-global" class="oculto" role="alert"></div>
+
+  <!-- Login -->
+  <section id="tela-login" class="card oculto">
+    <h1>Entrar</h1>
+    <form id="form-login" class="form-grid">
+      <label>E-mail
+        <input type="email" id="login-email" autocomplete="username" required>
+      </label>
+      <label>Senha
+        <input type="password" id="login-senha" autocomplete="current-password" required>
+      </label>
+      <div class="acoes">
+        <button type="submit" class="btn btn-primario" id="btn-login">Entrar</button>
+      </div>
+    </form>
+    <div id="dica-demo" class="texto-menor oculto"></div>
+  </section>
+
+  <!-- Aplicação -->
+  <section id="tela-app" class="oculto">
+    <nav class="abas" id="abas" aria-label="Seções do painel"></nav>
+
+    <section id="painel-pedidos" class="card painel-aba">
+      <div class="linha-acoes">
+        <h2 style="flex:1">Pedidos</h2>
+        <button type="button" class="btn btn-secundario btn-pequeno" id="btn-visao">Ver em lista</button>
+        <button type="button" class="btn btn-primario btn-pequeno" id="btn-novo-pedido">+ Novo pedido</button>
+      </div>
+      <form class="filtros" id="filtros-pedidos">
+        <label>Busca
+          <input type="search" id="f-busca" placeholder="Número, cliente ou telefone">
+        </label>
+        <label>De <input type="date" id="f-inicio"></label>
+        <label>Até <input type="date" id="f-fim"></label>
+        <label>Status <select id="f-status"><option value="">Todos</option></select></label>
+        <label>Produto <select id="f-produto"><option value="">Todos</option></select></label>
+        <label>Vendedor <input type="text" id="f-vendedor" placeholder="Nome do vendedor"></label>
+        <button type="button" class="btn btn-secundario btn-pequeno" id="btn-limpar-filtros">Limpar filtros</button>
+      </form>
+      <p class="texto-menor" id="pedidos-resumo"></p>
+      <div id="pedidos-conteudo"></div>
+    </section>
+
+    <section id="painel-agenda" class="card painel-aba oculto">
+      <h2>Agenda de instalações</h2>
+      <form id="form-agenda" class="form-grid">
+        <input type="hidden" id="ag-id">
+        <label>Pedido (número) <input type="text" id="ag-pedido" placeholder="Ex.: 1024"></label>
+        <label>Instalador <input type="text" id="ag-instalador" required></label>
+        <label>Data <input type="date" id="ag-data" required></label>
+        <label>Hora início <input type="time" id="ag-inicio" required></label>
+        <label>Hora fim <input type="time" id="ag-fim" required></label>
+        <label>Endereço <input type="text" id="ag-endereco"></label>
+        <label>Observações <input type="text" id="ag-obs"></label>
+        <div class="acoes">
+          <button type="submit" class="btn btn-primario">Salvar agendamento</button>
+          <button type="button" class="btn btn-secundario oculto" id="btn-agenda-cancelar">Cancelar edição</button>
+        </div>
+      </form>
+      <div id="agenda-lista"></div>
+    </section>
+
+    <section id="painel-clientes" class="card painel-aba oculto">
+      <h2>Clientes</h2>
+      <form id="form-cliente" class="form-grid">
+        <input type="hidden" id="cl-id">
+        <label>Nome <input type="text" id="cl-nome" required></label>
+        <label>Telefone <input type="tel" id="cl-telefone"></label>
+        <label>E-mail <input type="email" id="cl-email"></label>
+        <label>Endereço <input type="text" id="cl-endereco"></label>
+        <div class="acoes">
+          <button type="submit" class="btn btn-primario">Salvar cliente</button>
+          <button type="button" class="btn btn-secundario oculto" id="btn-cliente-cancelar">Cancelar edição</button>
+        </div>
+      </form>
+      <div id="clientes-lista" class="tabela-rolavel"></div>
+    </section>
+
+    <section id="painel-produtos" class="card painel-aba oculto">
+      <h2>Produtos e preços</h2>
+      <div id="produtos-conteudo"></div>
+    </section>
+
+    <section id="painel-estoque" class="card painel-aba oculto">
+      <h2>Estoque</h2>
+      <form id="form-estoque" class="form-grid">
+        <input type="hidden" id="es-id">
+        <label>Tipo
+          <select id="es-tipo">
+            <option value="chapa">Chapa</option>
+            <option value="ferragem">Ferragem</option>
+          </select>
+        </label>
+        <label>Nome / descrição <input type="text" id="es-nome" required></label>
+        <label>Quantidade <input type="number" id="es-quantidade" min="0" step="any" value="0"></label>
+        <label>Estoque mínimo <input type="number" id="es-minimo" min="0" step="any" value="0"></label>
+        <label>Unidade <input type="text" id="es-unidade" placeholder="un, chapa, m²…"></label>
+        <label>Observações <input type="text" id="es-obs"></label>
+        <div class="acoes">
+          <button type="submit" class="btn btn-primario">Salvar item</button>
+          <button type="button" class="btn btn-secundario oculto" id="btn-estoque-cancelar">Cancelar edição</button>
+        </div>
+      </form>
+      <div id="estoque-lista" class="tabela-rolavel"></div>
+    </section>
+
+    <section id="painel-financeiro" class="card painel-aba oculto">
+      <h2>Financeiro</h2>
+      <div id="financeiro-resumo" class="metricas-grid"></div>
+      <label>Pedido
+        <select id="fin-pedido"><option value="">Selecione um pedido…</option></select>
+      </label>
+      <div id="financeiro-conteudo"></div>
+    </section>
+
+    <section id="painel-metricas" class="card painel-aba oculto">
+      <h2>Métricas</h2>
+      <div id="metricas-conteudo"></div>
+    </section>
+
+    <section id="painel-usuarios" class="card painel-aba oculto">
+      <h2>Usuários</h2>
+      <form id="form-usuario" class="form-grid">
+        <label>Nome <input type="text" id="us-nome" required></label>
+        <label>E-mail <input type="email" id="us-email" required></label>
+        <label>Perfil
+          <select id="us-perfil">
+            <option value="administrador">Administrador</option>
+            <option value="vendedor">Vendedor</option>
+            <option value="producao">Produção</option>
+            <option value="instalador">Instalador</option>
+          </select>
+        </label>
+        <label>Senha <span class="texto-menor">(na edição, deixe em branco para manter)</span>
+          <input type="password" id="us-senha" autocomplete="new-password">
+        </label>
+        <div class="acoes">
+          <button type="submit" class="btn btn-primario">Salvar usuário</button>
+          <button type="button" class="btn btn-secundario oculto" id="btn-usuario-cancelar">Cancelar edição</button>
+        </div>
+      </form>
+      <div id="usuarios-lista" class="tabela-rolavel"></div>
+    </section>
+  </section>
+</main>
+
+<div id="modal-raiz"></div>
+<div id="impressao" aria-hidden="true"></div>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/comum.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/metricas.js"></script>
+<script src="assets/js/admin.js"></script>
+</body>
+</html>

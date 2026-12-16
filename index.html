@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vidraçaria — Orçamento e acompanhamento</title>
+<meta name="description" content="Monte seu orçamento de vidros sob medida, envie o pedido e acompanhe o andamento.">
+<link rel="stylesheet" href="assets/css/estilo.css">
+</head>
+<body>
+
+<header class="topo">
+  <div class="container topo-interno">
+    <div class="topo-marca">
+      <span class="topo-logo" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="40" height="40" role="img" aria-label="">
+          <rect x="6" y="6" width="36" height="36" rx="3" fill="rgba(255,255,255,.18)" stroke="#fff" stroke-width="2.5"/>
+          <line x1="6" y1="42" x2="42" y2="6" stroke="#bfe6f2" stroke-width="3"/>
+          <line x1="14" y1="42" x2="42" y2="14" stroke="rgba(191,230,242,.55)" stroke-width="2"/>
+        </svg>
+      </span>
+      <div>
+        <h1 id="loja-nome">Vidraçaria</h1>
+        <p id="loja-endereco" class="topo-sub"></p>
+      </div>
+    </div>
+    <nav class="topo-nav" aria-label="Navegação principal">
+      <a class="btn btn-secundario btn-pequeno" href="admin.html">Área da loja</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+
+  <div id="aviso-offline" class="alerta alerta-aviso oculto" role="status">
+    Não foi possível carregar o catálogo atualizado. Você está vendo os preços padrão
+    (modo offline/demonstração) — os valores finais serão confirmados pela loja.
+  </div>
+  <div id="mensagem-geral" class="alerta oculto" role="alert"></div>
+
+  <div class="abas" role="tablist" aria-label="Seções">
+    <button type="button" class="aba ativa" id="aba-orcamento" role="tab"
+            aria-selected="true" aria-controls="secao-orcamento" data-aba="orcamento">
+      Montar orçamento
+    </button>
+    <button type="button" class="aba" id="aba-acompanhar" role="tab"
+            aria-selected="false" aria-controls="secao-acompanhar" data-aba="acompanhar">
+      Acompanhar pedido
+    </button>
+  </div>
+
+  <!-- ===================== MONTAR ORÇAMENTO ===================== -->
+  <section id="secao-orcamento" role="tabpanel" aria-labelledby="aba-orcamento">
+    <div class="layout-cliente">
+
+      <!-- Formulário do item -->
+      <div class="card">
+        <h2 id="titulo-form-item">Novo item</h2>
+        <form id="form-item" novalidate>
+          <fieldset class="campo-produtos">
+            <legend>Produto</legend>
+            <div id="produtos-cards" class="produtos-cards" role="radiogroup" aria-label="Produto"></div>
+          </fieldset>
+
+          <div class="form-grid">
+            <div class="campo">
+              <label for="campo-tipo">Tipo de vidro</label>
+              <select id="campo-tipo" name="tipo"></select>
+            </div>
+            <div class="campo">
+              <label for="campo-espessura">Espessura</label>
+              <select id="campo-espessura" name="espessura"></select>
+            </div>
+            <div class="campo">
+              <label for="campo-cor">Cor</label>
+              <select id="campo-cor" name="cor"></select>
+            </div>
+            <div class="campo">
+              <label for="campo-acabamento">Acabamento</label>
+              <select id="campo-acabamento" name="acabamento"></select>
+            </div>
+            <div class="campo">
+              <label for="campo-largura">Largura (mm)</label>
+              <input type="number" id="campo-largura" name="largura" inputmode="numeric"
+                     min="1" step="1" required>
+              <small class="texto-menor" id="limites-largura"></small>
+            </div>
+            <div class="campo">
+              <label for="campo-altura">Altura (mm)</label>
+              <input type="number" id="campo-altura" name="altura" inputmode="numeric"
+                     min="1" step="1" required>
+              <small class="texto-menor" id="limites-altura"></small>
+            </div>
+            <div class="campo">
+              <label for="campo-furos">Furos</label>
+              <input type="number" id="campo-furos" name="furos" inputmode="numeric"
+                     min="0" step="1" value="0">
+            </div>
+            <div class="campo">
+              <label for="campo-quantidade">Quantidade</label>
+              <input type="number" id="campo-quantidade" name="quantidade" inputmode="numeric"
+                     min="1" step="1" value="1" required>
+            </div>
+            <div class="campo campo-largo">
+              <label for="campo-ferragem">Ferragens</label>
+              <select id="campo-ferragem" name="ferragemId"></select>
+            </div>
+            <div class="campo campo-largo">
+              <label class="checkbox" for="campo-instalacao">
+                <input type="checkbox" id="campo-instalacao" name="instalacao">
+                <span>Incluir instalação</span>
+              </label>
+            </div>
+            <div class="campo campo-largo">
+              <label for="campo-obs">Observação</label>
+              <textarea id="campo-obs" name="obs" rows="2"
+                        placeholder="Ex.: furo para fechadura, canto arredondado…"></textarea>
+            </div>
+          </div>
+
+          <div id="erro-item" class="alerta alerta-erro oculto" role="alert"></div>
+
+          <div class="acoes">
+            <button type="submit" class="btn btn-primario" id="btn-adicionar">Adicionar ao carrinho</button>
+            <button type="button" class="btn btn-secundario oculto" id="btn-cancelar-edicao">Cancelar edição</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Preview -->
+      <div class="card card-preview">
+        <h2>Pré-visualização</h2>
+        <div class="preview-svg" id="preview-svg" aria-live="polite"></div>
+        <dl class="preview-numeros">
+          <div><dt>Área real</dt><dd id="preview-area-real">—</dd></div>
+          <div><dt>Área cobrada</dt><dd id="preview-area-cobrada">—</dd></div>
+          <div><dt>Preço do item</dt><dd class="valor" id="preview-preco">—</dd></div>
+        </dl>
+        <p class="texto-menor" id="preview-detalhe"></p>
+      </div>
+    </div>
+
+    <!-- Carrinho -->
+    <div class="card" id="card-carrinho">
+      <h2>Seu orçamento</h2>
+      <div id="carrinho-vazio" class="texto-menor">
+        Nenhum item ainda. Monte um item acima e clique em “Adicionar ao carrinho”.
+      </div>
+      <div id="carrinho-lista"></div>
+
+      <div id="carrinho-resumo" class="oculto">
+        <div class="resumo-linha"><span>Subtotal</span><span class="valor" id="carrinho-subtotal">—</span></div>
+        <div class="resumo-linha resumo-total"><span>Total</span><span class="valor" id="carrinho-total">—</span></div>
+      </div>
+
+      <h3>Seus dados</h3>
+      <form id="form-cliente" novalidate>
+        <div class="form-grid">
+          <div class="campo">
+            <label for="cliente-nome">Nome *</label>
+            <input type="text" id="cliente-nome" name="nome" autocomplete="name" required>
+          </div>
+          <div class="campo">
+            <label for="cliente-telefone">Telefone / WhatsApp *</label>
+            <input type="tel" id="cliente-telefone" name="telefone" autocomplete="tel"
+                   inputmode="tel" placeholder="(00) 00000-0000" required>
+          </div>
+          <div class="campo">
+            <label for="cliente-email">E-mail</label>
+            <input type="email" id="cliente-email" name="email" autocomplete="email">
+          </div>
+          <div class="campo">
+            <label for="cliente-endereco">Endereço</label>
+            <input type="text" id="cliente-endereco" name="endereco" autocomplete="street-address"
+                   placeholder="Rua, número, bairro, cidade">
+          </div>
+        </div>
+      </form>
+
+      <div id="erro-pedido" class="alerta alerta-erro oculto" role="alert"></div>
+      <div id="sucesso-pedido" class="alerta alerta-sucesso oculto" role="status"></div>
+
+      <div class="acoes acoes-pedido">
+        <button type="button" class="btn btn-primario" id="btn-enviar">Enviar pedido</button>
+        <button type="button" class="btn btn-secundario" id="btn-pdf">Orçamento em PDF</button>
+        <button type="button" class="btn btn-whatsapp" id="btn-whatsapp">Enviar pelo WhatsApp</button>
+      </div>
+      <p class="texto-menor">
+        Ao enviar, a loja recebe seu pedido e confirma medidas, prazo e valores finais.
+        O orçamento tem validade de 15 dias.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===================== ACOMPANHAR PEDIDO ===================== -->
+  <section id="secao-acompanhar" role="tabpanel" aria-labelledby="aba-acompanhar" class="oculto">
+    <div class="card">
+      <h2>Acompanhar pedido</h2>
+      <p class="texto-menor">Informe o número do pedido e o telefone usado no envio.</p>
+      <form id="form-acompanhar" novalidate>
+        <div class="form-grid">
+          <div class="campo">
+            <label for="acomp-numero">Número do pedido</label>
+            <input type="text" id="acomp-numero" name="numero" inputmode="numeric"
+                   placeholder="Ex.: 123" required>
+          </div>
+          <div class="campo">
+            <label for="acomp-telefone">Telefone / WhatsApp</label>
+            <input type="tel" id="acomp-telefone" name="telefone" inputmode="tel"
+                   placeholder="(00) 00000-0000" required>
+          </div>
+        </div>
+        <div class="acoes">
+          <button type="submit" class="btn btn-primario" id="btn-acompanhar">Buscar pedido</button>
+        </div>
+      </form>
+      <div id="erro-acompanhar" class="alerta alerta-erro oculto" role="alert"></div>
+      <div id="resultado-acompanhar"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="rodape">
+  <div class="container">
+    <p id="rodape-texto" class="texto-menor"></p>
+  </div>
+</footer>
+
+<!-- Área de impressão (preenchida pelo cliente.js; visível só no @media print) -->
+<div id="impressao" aria-hidden="true"></div>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/comum.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/cliente.js"></script>
+</body>
+</html>
