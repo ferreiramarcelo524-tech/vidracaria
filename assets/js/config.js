@@ -37,5 +37,12 @@ window.VD_CONFIG = {
 
   // Área mínima cobrada por peça, em m² (o preço padrão também guarda
   // esse valor em precos.areaMinimaM2; este aqui é o padrão inicial).
-  AREA_MINIMA_PADRAO: 0
+  AREA_MINIMA_PADRAO: 0,
+
+  // Desconto padrão no Pix (%) exibido no simulador/resumo do cliente.
+  // O cliente pode ajustar na tela; a loja confirma no fechamento.
+  DESCONTO_PIX_PCT: 5,
+
+  // Parcelamento máximo exibido na simulação (sem juros na tela).
+  PARCELAS_MAX: 12
 };

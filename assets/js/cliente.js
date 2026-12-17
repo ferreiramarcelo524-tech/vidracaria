@@ -100,6 +100,10 @@
     precos: VD.PRECOS_PADRAO || null,
     ferragens: VD.FERRAGENS_PADRAO || [],
     carrinho: [],          // itens calculados
+    opcao: null,           // 'economica' | 'premium' | null (escolha manual)
+    aplicandoOpcao: false, // evita limpar a opção ao aplicar o cartão
+    pixPct: Number(CFG.DESCONTO_PIX_PCT != null ? CFG.DESCONTO_PIX_PCT : 5),
+    parcelas: Number(CFG.PARCELAS_MAX || 12),
     editandoId: null,      // id do item em edição, ou null
     ultimoPedido: null     // {numero, total} após enviar
   };
@@ -244,6 +248,7 @@
         impressoDesteLado: false, impressoOposto: false
       },
       quantidade: Math.max(1, parseInt($('campo-quantidade').value, 10) || 1),
+      opcao: estado.opcao,
       obs: $('campo-obs').value.trim()
     };
   }
@@ -356,7 +361,9 @@
     if (erros.length) {
       $('preview-area-real').textContent = '—';
       $('preview-area-cobrada').textContent = '—';
+      $('preview-peso').textContent = '—';
       $('preview-preco').textContent = '—';
+      $('opcoes-preco').innerHTML = '';
       $('preview-detalhe').textContent = erros[0];
       return;
     }
@@ -364,7 +371,10 @@
     $('preview-area-real').textContent = fmtM2(calc.areaReal);
     $('preview-area-cobrada').textContent = fmtM2(calc.areaCobrada) +
       (Number(calc.areaCobrada) > Number(calc.areaReal) ? ' (mín.)' : '');
+    $('preview-peso').textContent = calc.pesoKg != null
+      ? fmtNum(calc.pesoKg) + ' kg' : '—';
     $('preview-preco').textContent = fmtBRL(calc.total);
+    renderizarOpcoes(item);
 
     var partes = [];
     if (calc.precoM2 != null) partes.push(fmtBRL(calc.precoM2) + '/m²');
@@ -373,6 +383,57 @@
     if (Number(calc.valorInstalacao) > 0) partes.push('instalação ' + fmtBRL(calc.valorInstalacao));
     if (Number(item.quantidade) > 1) partes.push(fmtNum(item.quantidade) + ' unidades');
     $('preview-detalhe').textContent = partes.join(' · ');
+  }
+
+  /* ---------- opções Econômica/Premium e pagamento ---------- */
+
+  function simular(total) {
+    if (typeof VD.simularPagamento === 'function') {
+      return VD.simularPagamento(total, estado.pixPct, CFG.PARCELAS_MAX || 12);
+    }
+    return { pix: { descontoPct: estado.pixPct, valor: total }, parcelas: [] };
+  }
+
+  function renderizarOpcoes(item) {
+    var caixa = $('opcoes-preco');
+    if (!caixa || typeof VD.opcoesItem !== 'function') return;
+    var opcoes;
+    try { opcoes = VD.opcoesItem(item, estado.precos, estado.ferragens); }
+    catch (e) { caixa.innerHTML = ''; return; }
+    caixa.innerHTML = '';
+    opcoes.forEach(function (op) {
+      var pag = simular(op.calculado.total);
+      var ultima = pag.parcelas[pag.parcelas.length - 1];
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opcao-preco' + (estado.opcao === op.id ? ' selecionada' : '');
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', estado.opcao === op.id ? 'true' : 'false');
+      btn.innerHTML =
+        '<span class="opcao-nome">' + esc(op.nome) + '</span>' +
+        '<span class="opcao-desc">' + esc(op.descricao) + '</span>' +
+        '<span class="opcao-valor">' + esc(fmtBRL(op.calculado.total)) + '</span>' +
+        '<span class="opcao-pag">Pix ' + esc(fmtBRL(pag.pix.valor)) +
+          (ultima ? ' · ou ' + ultima.n + 'x de ' + esc(fmtBRL(ultima.valorParcela)) : '') +
+        '</span>';
+      btn.addEventListener('click', function () { aplicarOpcao(op); });
+      caixa.appendChild(btn);
+    });
+  }
+
+  function aplicarOpcao(op) {
+    estado.aplicandoOpcao = true;
+    estado.opcao = op.id;
+    $('campo-cor').value = op.item.cor;
+    $('campo-acabamento').value = op.item.acabamento;
+    estado.aplicandoOpcao = false;
+    atualizarPreview();
+  }
+
+  function rotuloOpcao(item) {
+    if (item.opcao === 'economica') return 'Opção Econômica';
+    if (item.opcao === 'premium') return 'Opção Premium';
+    return '';
   }
 
   /* ---------- montagem dos controles ---------- */
@@ -464,6 +525,9 @@
     var largura = $('campo-largura'), altura = $('campo-altura');
     largura.min = lim.largMin; largura.max = lim.largMax;
     altura.min = lim.altMin; altura.max = lim.altMax;
+    var sl = $('slider-largura'), sa = $('slider-altura');
+    if (sl) { sl.min = lim.largMin; sl.max = lim.largMax; }
+    if (sa) { sa.min = lim.altMin; sa.max = lim.altMax; }
     $('limites-largura').textContent = 'De ' + fmtNum(lim.largMin) + ' a ' + fmtNum(lim.largMax) + ' mm';
     $('limites-altura').textContent = 'De ' + fmtNum(lim.altMin) + ' a ' + fmtNum(lim.altMax) + ' mm';
   }
@@ -484,7 +548,14 @@
         altura.value = Math.min(Math.max(1000, lim.altMin), lim.altMax);
       }
     }
+    sincronizarSliders();
     atualizarPreview();
+  }
+
+  function sincronizarSliders() {
+    var sl = $('slider-largura'), sa = $('slider-altura');
+    if (sl) sl.value = $('campo-largura').value;
+    if (sa) sa.value = $('campo-altura').value;
   }
 
   /* ---------- carrinho ---------- */
@@ -504,6 +575,8 @@
       div.className = 'carrinho-item' + (item.id === estado.editandoId ? ' editando' : '');
 
       var extras = [];
+      if (rotuloOpcao(item)) extras.push(rotuloOpcao(item));
+      if (item.pesoKg != null) extras.push('peso aprox. ' + fmtNum(item.pesoKg) + ' kg');
       if (Number(item.furos) > 0) extras.push(fmtNum(item.furos) + ' furo(s)');
       if (item.instalacao) extras.push('com instalação');
       if (item.obs) extras.push('Obs.: ' + item.obs);
@@ -531,6 +604,24 @@
     var pedido = calcularPedido(estado.carrinho);
     $('carrinho-subtotal').textContent = fmtBRL(pedido.subtotal);
     $('carrinho-total').textContent = fmtBRL(pedido.total);
+    var pag = simular(pedido.total);
+    $('carrinho-pix').textContent = fmtBRL(pag.pix.valor) +
+      (pag.pix.economia > 0 ? ' (economia de ' + fmtBRL(pag.pix.economia) + ')' : '');
+    var sel = $('parcelas-select');
+    if (sel && !sel.options.length) {
+      pag.parcelas.forEach(function (par) {
+        var el = document.createElement('option');
+        el.value = par.n;
+        el.textContent = par.n + 'x';
+        sel.appendChild(el);
+      });
+      sel.value = String(Math.min(estado.parcelas, pag.parcelas.length || 1));
+    }
+    var escolhida = pag.parcelas.filter(function (par) {
+      return par.n === Number(estado.parcelas);
+    })[0] || pag.parcelas[pag.parcelas.length - 1];
+    $('carrinho-parcela').textContent = escolhida
+      ? escolhida.n + 'x de ' + fmtBRL(escolhida.valorParcela) : '—';
   }
 
   function limparFormularioItem() {
@@ -566,6 +657,8 @@
     montarFerragens(item.ferragemId || '');
     $('campo-instalacao').checked = !!item.instalacao;
     $('campo-obs').value = item.obs || '';
+    estado.opcao = item.opcao || null;
+    sincronizarSliders();
     $('titulo-form-item').textContent = 'Editando item';
     $('btn-adicionar').textContent = 'Salvar alterações';
     mostrar($('btn-cancelar-edicao'), true);
@@ -648,7 +741,8 @@
         pecas: item.pecas || null, projeto: item.projeto || null,
         ferragensCodificadas: item.ferragensCodificadas || [],
         itensAvulsos: item.itensAvulsos || [],
-        quantidade: item.quantidade, obs: item.obs || ''
+        quantidade: item.quantidade, opcao: item.opcao || null,
+        pesoKg: item.pesoKg != null ? item.pesoKg : null, obs: item.obs || ''
       };
     });
   }
@@ -696,6 +790,8 @@
   function linhasResumo() {
     return estado.carrinho.map(function (item, indice) {
       var linha = (indice + 1) + '. ' + descricaoItem(item) + ' — ' + medidasTexto(item) +
+        (rotuloOpcao(item) ? ' — ' + rotuloOpcao(item) : '') +
+        (item.pesoKg != null ? ' — peso aprox. ' + fmtNum(item.pesoKg) + ' kg' : '') +
         ' — ' + fmtBRL(item.total);
       if (item.obs) linha += ' (Obs.: ' + item.obs + ')';
       return linha;
@@ -715,9 +811,13 @@
     linhas.push('');
     linhas = linhas.concat(linhasResumo());
     linhas.push('');
-    linhas.push('Total: ' + fmtBRL(
-      incluirPedido && estado.ultimoPedido && estado.ultimoPedido.total != null
-        ? estado.ultimoPedido.total : pedido.total));
+    var totalMsg = incluirPedido && estado.ultimoPedido && estado.ultimoPedido.total != null
+      ? estado.ultimoPedido.total : pedido.total;
+    linhas.push('Total: ' + fmtBRL(totalMsg));
+    var pag = simular(totalMsg);
+    linhas.push('No Pix (' + fmtNum(pag.pix.descontoPct) + '% de desconto): ' + fmtBRL(pag.pix.valor));
+    var par = pag.parcelas.filter(function (x) { return x.n === Number(estado.parcelas); })[0];
+    if (par) linhas.push('No cartão: ' + par.n + 'x de ' + fmtBRL(par.valorParcela) + ' (sem juros na simulação)');
     if (cliente.nome) linhas.push('Nome: ' + cliente.nome);
     if (cliente.telefone) linhas.push('Telefone: ' + cliente.telefone);
     if (cliente.endereco) linhas.push('Endereço: ' + cliente.endereco);
@@ -738,6 +838,37 @@
     var url = 'https://wa.me/' + numeroLoja + '?text=' +
       encodeURIComponent(textoResumo(!!estado.ultimoPedido));
     window.open(url, '_blank', 'noopener');
+  }
+
+  function copiarOrcamento() {
+    exibirAlerta($('erro-pedido'), '');
+    if (!estado.carrinho.length) {
+      exibirAlerta($('erro-pedido'), 'Adicione ao menos um item ao carrinho antes de copiar o orçamento.');
+      return;
+    }
+    var texto = textoResumo(!!estado.ultimoPedido);
+    function pronto() {
+      exibirAlerta($('sucesso-pedido'), 'Orçamento copiado — cole onde quiser (WhatsApp, e-mail…).');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(pronto).catch(function () { copiarFallback(texto, pronto); });
+    } else {
+      copiarFallback(texto, pronto);
+    }
+  }
+
+  function copiarFallback(texto, pronto) {
+    var ta = document.createElement('textarea');
+    ta.value = texto;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); pronto(); }
+    catch (e) {
+      exibirAlerta($('erro-pedido'), 'Não foi possível copiar automaticamente. Use o botão do WhatsApp.');
+    }
+    document.body.removeChild(ta);
   }
 
   function imprimirOrcamento() {
@@ -936,6 +1067,36 @@
     $('btn-enviar').addEventListener('click', enviarPedido);
     $('btn-pdf').addEventListener('click', imprimirOrcamento);
     $('btn-whatsapp').addEventListener('click', abrirWhatsApp);
+    $('btn-copiar').addEventListener('click', copiarOrcamento);
+
+    // Sliders sincronizados com os campos numéricos do vão.
+    [['slider-largura', 'campo-largura'], ['slider-altura', 'campo-altura']].forEach(function (par) {
+      $(par[0]).addEventListener('input', function () {
+        $(par[1]).value = $(par[0]).value;
+        atualizarPreview();
+      });
+      $(par[1]).addEventListener('input', sincronizarSliders);
+    });
+    sincronizarSliders();
+
+    // Troca manual de cor/acabamento desfaz a opção escolhida no cartão.
+    ['campo-cor', 'campo-acabamento'].forEach(function (id) {
+      $(id).addEventListener('change', function () {
+        if (!estado.aplicandoOpcao && estado.opcao) { estado.opcao = null; atualizarPreview(); }
+      });
+    });
+
+    $('pix-desconto').value = estado.pixPct;
+    $('pix-desconto').addEventListener('input', function () {
+      var v = Number($('pix-desconto').value);
+      estado.pixPct = isFinite(v) ? Math.min(100, Math.max(0, v)) : 0;
+      renderizarCarrinho();
+      atualizarPreview();
+    });
+    $('parcelas-select').addEventListener('change', function () {
+      estado.parcelas = Number($('parcelas-select').value) || 1;
+      renderizarCarrinho();
+    });
     $('form-acompanhar').addEventListener('submit', acompanharPedido);
     document.querySelectorAll('.aba[data-aba]').forEach(function (aba) {
       aba.addEventListener('click', function () { ativarAba(aba.dataset.aba); });

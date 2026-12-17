@@ -101,6 +101,9 @@
   // São os valores iniciais; a loja pode alterá-los na tela de
   // produtos/preços (ficam salvos no servidor ou no banco demo).
 
+  // Peso do vidro: kg por m² para cada mm de espessura (densidade do vidro).
+  VD.PESO_KG_M2_MM = 2.5;
+
   VD.PRECOS_PADRAO = {
     // Nas folhas reais não há metragem mínima aparente; 0 = sem mínimo (configurável).
     areaMinimaM2: 0,
@@ -425,6 +428,10 @@
     resultado.pecas = pecas;
     resultado.vao = item.vao && item.vao.largura ? { largura: numero(item.vao.largura, largura), altura: numero(item.vao.altura, altura) } : { largura: largura, altura: altura };
     resultado.metragem = Math.round(metragemUnit * quantidade * 1000) / 1000;
+    // Peso aproximado do vidro: 2,5 kg por m² para cada mm de espessura,
+    // sobre a área real das peças (sem ferragens/perfis).
+    resultado.pesoKgUnitario = Math.round(areaReal * espessura * VD.PESO_KG_M2_MM * 10) / 10;
+    resultado.pesoKg = Math.round(areaReal * espessura * VD.PESO_KG_M2_MM * quantidade * 10) / 10;
     resultado.numPecas = numPecas * quantidade;
     resultado.ferragensCodificadas = codificadas.linhas;
     resultado.itensAvulsos = codificadas.avulsos;
@@ -467,6 +474,64 @@
       total: VD.arred(subtotal - descontoValor),
       custoTotal: VD.arred(custoTotal),
       m2Total: Math.round(m2Total * 10000) / 10000
+    };
+  };
+
+  /**
+   * Duas opções de preço para o mesmo item, a partir da tabela vigente:
+   *  - Econômica: vidro incolor, acabamento como escolhido;
+   *  - Premium: vidro fumê (mantém fumê/bronze se já escolhido) e
+   *    acabamento lapidado.
+   * Só mudam cor/acabamento — medidas, peças, ferragens e instalação
+   * são as mesmas, então a opção escolhida entra no carrinho/pedido
+   * pelos campos que já existem. Retorna [{id, nome, descricao, item,
+   * calculado}] com o item já calculado.
+   */
+  VD.opcoesItem = function (item, precos, ferragens) {
+    function variante(cor, acabamento) {
+      var copia = {};
+      for (var k in item) {
+        if (Object.prototype.hasOwnProperty.call(item, k)) copia[k] = item[k];
+      }
+      copia.cor = cor;
+      copia.acabamento = acabamento;
+      return copia;
+    }
+    var corPremium = (item.cor === 'fume' || item.cor === 'bronze') ? item.cor : 'fume';
+    var economica = variante('incolor', item.acabamento || 'nenhum');
+    var premium = variante(corPremium, 'lapidado');
+    return [
+      { id: 'economica', nome: 'Econômica', descricao: 'Vidro incolor',
+        item: economica, calculado: VD.calcularItem(economica, precos, ferragens) },
+      { id: 'premium', nome: 'Premium',
+        descricao: 'Vidro ' + VD.CORES[corPremium].toLowerCase() + ' + lapidado',
+        item: premium, calculado: VD.calcularItem(premium, precos, ferragens) }
+    ];
+  };
+
+  /**
+   * Simulação de pagamento sobre um total:
+   *  - Pix com desconto percentual (padrão 5%);
+   *  - parcelamento de 1x até parcelasMax (padrão 12) sem juros —
+   *    a loja confirma as condições finais no fechamento.
+   */
+  VD.simularPagamento = function (total, descontoPixPct, parcelasMax) {
+    var valor = Math.max(0, numero(total, 0));
+    var pct = numero(descontoPixPct, 5);
+    if (isNaN(pct) || pct < 0) pct = 0;
+    if (pct > 100) pct = 100;
+    var max = Math.floor(numero(parcelasMax, 12));
+    if (isNaN(max) || max < 1) max = 12;
+    if (max > 12) max = 12;
+    var parcelas = [];
+    for (var n = 1; n <= max; n++) {
+      parcelas.push({ n: n, valorParcela: VD.arred(valor / n), total: VD.arred(valor) });
+    }
+    return {
+      total: VD.arred(valor),
+      pix: { descontoPct: pct, valor: VD.arred(valor * (1 - pct / 100)),
+             economia: VD.arred(valor * pct / 100) },
+      parcelas: parcelas
     };
   };
 

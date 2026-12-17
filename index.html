@@ -83,12 +83,16 @@
               <label for="campo-largura">Largura do vão (mm)</label>
               <input type="number" id="campo-largura" name="largura" inputmode="numeric"
                      min="1" step="1" required>
+              <input type="range" id="slider-largura" class="slider-medida" step="10"
+                     aria-label="Ajustar largura do vão arrastando">
               <small class="texto-menor" id="limites-largura"></small>
             </div>
             <div class="campo">
               <label for="campo-altura">Altura do vão (mm)</label>
               <input type="number" id="campo-altura" name="altura" inputmode="numeric"
                      min="1" step="1" required>
+              <input type="range" id="slider-altura" class="slider-medida" step="10"
+                     aria-label="Ajustar altura do vão arrastando">
               <small class="texto-menor" id="limites-altura"></small>
             </div>
             <div class="campo">
@@ -138,8 +142,12 @@
         <dl class="preview-numeros">
           <div><dt>Área real</dt><dd id="preview-area-real">—</dd></div>
           <div><dt>Área cobrada</dt><dd id="preview-area-cobrada">—</dd></div>
+          <div><dt>Peso aprox. do vidro</dt><dd id="preview-peso">—</dd></div>
           <div><dt>Preço do item</dt><dd class="valor" id="preview-preco">—</dd></div>
         </dl>
+        <h3 class="opcoes-titulo">Duas opções para este item</h3>
+        <div id="opcoes-preco" class="opcoes-preco" role="radiogroup" aria-label="Opção de preço"></div>
+        <p class="texto-menor">Toque numa opção para aplicar ao item. Medidas, peças e ferragens não mudam.</p>
         <p class="texto-menor" id="preview-detalhe"></p>
       </div>
     </div>
@@ -155,6 +163,19 @@
       <div id="carrinho-resumo" class="oculto">
         <div class="resumo-linha"><span>Subtotal</span><span class="valor" id="carrinho-subtotal">—</span></div>
         <div class="resumo-linha resumo-total"><span>Total</span><span class="valor" id="carrinho-total">—</span></div>
+        <div class="resumo-linha resumo-pagamento">
+          <span><label for="pix-desconto">No Pix, desconto de</label>
+            <input type="number" id="pix-desconto" class="input-curto" min="0" max="100" step="1" value="5">%
+          </span>
+          <span class="valor" id="carrinho-pix">—</span>
+        </div>
+        <div class="resumo-linha resumo-pagamento">
+          <span><label for="parcelas-select">No cartão, em</label>
+            <select id="parcelas-select" class="input-curto"></select>
+          </span>
+          <span class="valor" id="carrinho-parcela">—</span>
+        </div>
+        <p class="texto-menor">Simulação sem juros; a loja confirma as condições finais no fechamento.</p>
       </div>
 
       <h3>Seus dados</h3>
@@ -188,6 +209,7 @@
         <button type="button" class="btn btn-primario" id="btn-enviar">Enviar pedido</button>
         <button type="button" class="btn btn-secundario" id="btn-pdf">Orçamento em PDF</button>
         <button type="button" class="btn btn-whatsapp" id="btn-whatsapp">Enviar pelo WhatsApp</button>
+        <button type="button" class="btn btn-secundario" id="btn-copiar">Copiar orçamento</button>
       </div>
       <p class="texto-menor">
         Ao enviar, a loja recebe seu pedido e confirma medidas, prazo e valores finais.

@@ -774,3 +774,26 @@ legend { font-weight: 600; font-size: .92rem; color: var(--azul-escuro); padding
 .fp-vendedor { margin-top: 8px; font-size: 13px; }
 .orc-aviso { font-weight: bold; margin-top: 10px; }
 .orc-conferida { margin-top: 18px; }
+
+/* ---------------- Simulador: sliders, opções, pagamento ---------------- */
+.slider-medida { width: 100%; margin: 6px 0 2px; accent-color: var(--azul); height: 28px; }
+.preview-numeros { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.opcoes-titulo { margin: 14px 0 8px; font-size: 1rem; }
+.opcoes-preco { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.opcao-preco {
+  text-align: left; cursor: pointer; background: #fff;
+  border: 2px solid var(--borda); border-radius: var(--raio-pequeno);
+  padding: 10px 12px; font: inherit; color: inherit;
+}
+.opcao-preco:hover { border-color: var(--azul-borda); }
+.opcao-preco.selecionada { border-color: var(--azul); background: var(--azul-claro); }
+.opcao-preco .opcao-nome { display: block; font-weight: 700; color: var(--azul-escuro); }
+.opcao-preco .opcao-desc { display: block; font-size: .82rem; color: var(--texto-suave); margin: 2px 0 6px; }
+.opcao-preco .opcao-valor { display: block; font-weight: 800; font-size: 1.05rem; }
+.opcao-preco .opcao-pag { display: block; font-size: .8rem; color: var(--texto-suave); margin-top: 3px; }
+.resumo-pagamento { align-items: center; }
+.input-curto { width: 64px; padding: 4px 6px; margin: 0 4px; font: inherit; }
+@media (max-width: 640px) {
+  .preview-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .opcoes-preco { grid-template-columns: 1fr; }
+}

@@ -246,3 +246,24 @@ pedidos por status e vendas por produto.
   mas não é um servidor para tráfego massivo.
 - Backup: a planilha é o banco de dados; use o histórico de versões do Google Sheets e,
   se quiser, faça cópias periódicas dela.
+
+---
+
+## 7. Simulador do cliente (2026-12-17)
+
+Na área do cliente (`index.html`), além do fluxo existente:
+
+- **Sliders de largura/altura do vão** sincronizados com os campos em mm —
+  arrastar atualiza desenho técnico, metragem faturável (regra dos 50mm),
+  peso e preço na hora.
+- **Peso aproximado do vidro** (2,5 kg/m² por mm de espessura, sobre a área
+  real das peças), no preview, no carrinho e na mensagem.
+- **Duas opções de preço** por item, calculadas da tabela vigente:
+  Econômica = vidro incolor; Premium = vidro fumê (mantém fumê/bronze já
+  escolhido) + acabamento lapidado. Tocar numa opção aplica cor/acabamento
+  ao item; medidas, peças e ferragens não mudam.
+- **Pix com desconto configurável** (`DESCONTO_PIX_PCT` em
+  `assets/js/config.js`, padrão 5%, ajustável na tela) e **parcelamento
+  1x–12x** sem juros na simulação, no resumo do orçamento.
+- **Botão “Copiar orçamento”** com a mensagem pronta (itens, opção
+  escolhida, peso, total, Pix e parcela), além do envio pelo WhatsApp.
